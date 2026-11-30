@@ -43,7 +43,7 @@ const TRANSLATION_FONT_PRESETS = Object.freeze({
 const MODEL_QUOTA_BUCKETS = Object.freeze([
   {
     bucketId: 'flash-lite',
-    label: '🪶 Nhóm Gemini Flash-Lite (3.1 / 2.5 Flash-Lite)',
+    label: 'Nhóm Gemini Flash-Lite (3.1 / 2.5 Flash-Lite)',
     models: ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-3.8-flash-lite'],
     probeModel: 'gemini-2.5-flash-lite',
     rpd: 500,
@@ -55,7 +55,7 @@ const MODEL_QUOTA_BUCKETS = Object.freeze([
   },
   {
     bucketId: 'flash-2.0',
-    label: '⚡ Nhóm Gemini 2.0 Flash / 2.0 Flash-Lite',
+    label: 'Nhóm Gemini 2.0 Flash / 2.0 Flash-Lite',
     models: ['gemini-2.0-flash', 'gemini-2.0-flash-lite'],
     probeModel: 'gemini-2.0-flash',
     rpd: 1500,
@@ -67,7 +67,7 @@ const MODEL_QUOTA_BUCKETS = Object.freeze([
   },
   {
     bucketId: 'flash-main',
-    label: '🚀 Nhóm Gemini Flash Chính (3.8 / 2.5 / Flash Latest)',
+    label: 'Nhóm Gemini Flash (3.8 / 2.5 Flash)',
     models: ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3-flash-preview'],
     probeModel: 'gemini-2.5-flash',
     rpd: 20,
@@ -79,7 +79,7 @@ const MODEL_QUOTA_BUCKETS = Object.freeze([
   },
   {
     bucketId: 'pro',
-    label: '🧠 Nhóm Gemini Pro (Pro Latest / 2.5 Pro)',
+    label: 'Nhóm Gemini Pro (2.5 Pro)',
     models: ['gemini-pro-latest', 'gemini-2.5-pro'],
     probeModel: 'gemini-2.5-pro',
     rpd: 50,
@@ -127,7 +127,7 @@ const TARGET_LANGUAGES = Object.freeze({
     code: 'vi',
     name: 'Tiếng Việt',
     nativeName: 'Tiếng Việt',
-    paneTitle: 'Bản dịch Tiếng Việt',
+    paneTitle: 'Bản dịch',
     abstractLabel: 'Tóm tắt',
     referencesLabel: 'Tài liệu tham khảo',
     figurePrefix: 'Hình',
@@ -584,6 +584,10 @@ class LayoutTransApp {
     this.appearanceStudioModal = document.getElementById('appearanceStudioModal');
     this.closeAppearanceStudioBtn = document.getElementById('closeAppearanceStudioBtn');
     this.doneAppearanceStudioBtn = document.getElementById('doneAppearanceStudioBtn');
+    this.studioTabThemeBtn = document.getElementById('studioTabThemeBtn');
+    this.studioTabTextFormatBtn = document.getElementById('studioTabTextFormatBtn');
+    this.themeStudioSection = document.getElementById('themeStudioSection');
+    this.textFormatStudioSection = document.getElementById('textFormatStudioSection');
     this.translationStyleModeSelect = document.getElementById('translationStyleModeSelect');
     this.targetLanguageSelect = document.getElementById('targetLanguageSelect');
 
@@ -623,7 +627,7 @@ class LayoutTransApp {
       if (splitOpt) {
         const hLabel = TRANSLATION_FONT_PRESETS[this.headingFont]?.label || 'Inter';
         const bLabel = TRANSLATION_FONT_PRESETS[this.bodyFont]?.label || 'Georgia';
-        splitOpt.textContent = `✨ Phối riêng: Heading ${hLabel} + Body ${bLabel}`;
+        splitOpt.textContent = `Heading ${hLabel} + Body ${bLabel}`;
       }
       this.quickFontSelector.value = this.typographyMode === 'split' ? 'split-custom' : this.fontPreference;
     }
@@ -655,7 +659,9 @@ class LayoutTransApp {
   updateTranslatedPaneTitle() {
     const langCfg = this.getTargetLangConfig();
     if (this.translatedPaneTitleText) {
-      this.translatedPaneTitleText.textContent = langCfg.paneTitle;
+      this.translatedPaneTitleText.textContent = this.targetLanguage === 'vi'
+        ? 'Bản dịch'
+        : `Bản dịch (${langCfg.nativeName})`;
     }
   }
 
@@ -666,8 +672,8 @@ class LayoutTransApp {
     if (this.togglePageCardStyleBtn) {
       this.togglePageCardStyleBtn.classList.toggle('active', Boolean(this.pageCardMode));
       this.togglePageCardStyleBtn.innerHTML = this.pageCardMode
-        ? '<span>📄 Khung trang</span>'
-        : '<span>📜 Luồng liền mạch</span>';
+        ? '<span>Khung trang</span>'
+        : '<span>Liền mạch</span>';
     }
     if (notify) {
       this.showToast(
@@ -679,10 +685,27 @@ class LayoutTransApp {
     }
   }
 
-  openAppearanceStudio() {
+  switchAppearanceStudioTab(tabName = 'theme') {
+    const activeTab = tabName === 'text-format' ? 'text-format' : 'theme';
+    if (this.studioTabThemeBtn) {
+      this.studioTabThemeBtn.classList.toggle('active', activeTab === 'theme');
+    }
+    if (this.studioTabTextFormatBtn) {
+      this.studioTabTextFormatBtn.classList.toggle('active', activeTab === 'text-format');
+    }
+    if (this.themeStudioSection) {
+      this.themeStudioSection.style.display = activeTab === 'theme' ? 'block' : 'none';
+    }
+    if (this.textFormatStudioSection) {
+      this.textFormatStudioSection.style.display = activeTab === 'text-format' ? 'block' : 'none';
+    }
+  }
+
+  openAppearanceStudio(defaultTab = 'theme') {
     if (!this.appearanceStudioModal) return;
     this.syncTypographyInputsFromState();
     this.syncColorStudioInputs();
+    this.switchAppearanceStudioTab(defaultTab);
     this.appearanceStudioModal.style.display = 'flex';
   }
 
@@ -786,7 +809,13 @@ class LayoutTransApp {
       this.quickThemeSelector.addEventListener('change', (e) => this.setTheme(e.target.value));
     }
     if (this.openAppearanceStudioBtn) {
-      this.openAppearanceStudioBtn.addEventListener('click', () => this.openAppearanceStudio());
+      this.openAppearanceStudioBtn.addEventListener('click', () => this.openAppearanceStudio('theme'));
+    }
+    if (this.studioTabThemeBtn) {
+      this.studioTabThemeBtn.addEventListener('click', () => this.switchAppearanceStudioTab('theme'));
+    }
+    if (this.studioTabTextFormatBtn) {
+      this.studioTabTextFormatBtn.addEventListener('click', () => this.switchAppearanceStudioTab('text-format'));
     }
     if (this.closeAppearanceStudioBtn) {
       this.closeAppearanceStudioBtn.addEventListener('click', () => this.closeAppearanceStudio());
@@ -800,7 +829,7 @@ class LayoutTransApp {
       });
     }
     if (this.openColorStudioBtn) {
-      this.openColorStudioBtn.addEventListener('click', () => this.openAppearanceStudio());
+      this.openColorStudioBtn.addEventListener('click', () => this.openAppearanceStudio('text-format'));
     }
     if (this.togglePageCardStyleBtn) {
       this.togglePageCardStyleBtn.addEventListener('click', () => {
@@ -814,8 +843,8 @@ class LayoutTransApp {
         this.translationStyleMode = e.target.value === 'standard' ? 'standard' : 'explain';
         localStorage.setItem('layouttrans_style_mode', this.translationStyleMode);
         const label = this.translationStyleMode === 'explain'
-          ? '🌱 Dịch + Giải thích thuật ngữ (Học tập)'
-          : '🎓 Dịch học thuật chuẩn (Đọc mượt Luka)';
+          ? 'Dịch + Giải thích thuật ngữ'
+          : 'Bản dịch gốc';
         this.showToast(`Đã chọn chế độ: ${label}`, 'info');
       });
     }
@@ -995,7 +1024,7 @@ class LayoutTransApp {
       });
     });
 
-    // Quick Font Selector on Right Pane Header
+    // Quick Font Selector (inside Định dạng chữ studio)
     if (this.quickFontSelector) {
       this.quickFontSelector.addEventListener('change', (e) => {
         const chosen = e.target.value;
@@ -1006,14 +1035,13 @@ class LayoutTransApp {
           this.applyTranslationTypography();
           const hLabel = TRANSLATION_FONT_PRESETS[this.headingFont]?.label || 'Inter';
           const bLabel = TRANSLATION_FONT_PRESETS[this.bodyFont]?.label || 'Georgia';
-          this.showToast(`Đã bật phối riêng: Heading ${hLabel} + Body ${bLabel}`, 'info');
+          this.showToast(`Đã bật font: Heading ${hLabel} + Body ${bLabel}`, 'info');
           return;
         }
         if (chosen === 'custom' && !this.isValidCustomFontFamily(this.customFontFamily)) {
           this.typographyMode = 'unified';
+          this.fontPreference = 'custom';
           this.pendingFontPreference = 'custom';
-          this.openSettings();
-          this.fontPreferenceInput.value = 'custom';
           this.syncTypographyInputsFromState();
           this.customFontFamilyInput?.focus();
           return;
@@ -3072,11 +3100,11 @@ class LayoutTransApp {
 
   getModelDisplayName(model) {
     const names = {
-      'gemini-flash-latest': 'Gemini Flash Latest',
+      'gemini-flash-latest': 'Gemini 2.5 Flash',
       'gemini-3.8-flash': 'Gemini 3.8 Flash',
-      'gemini-pro-latest': 'Gemini Pro Latest',
+      'gemini-pro-latest': 'Gemini 2.5 Pro',
       'gemini-3.1-flash-lite': 'Gemini 3.1 Flash-Lite',
-      'gemini-flash-lite-latest': 'Gemini Flash-Lite Latest',
+      'gemini-flash-lite-latest': 'Gemini 2.5 Flash-Lite',
       'gemini-2.0-flash': 'Gemini 2.0 Flash',
       'gemini-2.0-flash-lite': 'Gemini 2.0 Flash-Lite',
       'gemini-2.5-flash': 'Gemini 2.5 Flash',
@@ -7817,15 +7845,15 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
 </head>
 <body>
   <div class="rs-toolbar" role="toolbar" aria-label="Tùy chọn đọc">
-    <div class="rs-brand"><span>♐</span> LayoutTrans AI · <small style="font-weight:500; opacity:0.8;">Kayvie Nguyen</small></div>
+    <div class="rs-brand">KVexis · <small style="font-weight:500; opacity:0.78;">Kayvie Nguyen</small></div>
     <div class="rs-controls">
       <button type="button" class="rs-btn" id="rsWidthDec" title="Thu gọn độ rộng trang">Thu gọn −</button>
       <button type="button" class="rs-btn" id="rsWidthVal" title="Đặt lại độ rộng mặc định">840px</button>
       <button type="button" class="rs-btn" id="rsWidthInc" title="Mở rộng độ rộng trang">Mở rộng +</button>
-      <button type="button" class="rs-btn active" data-rs-theme="light">☀️ Sáng</button>
-      <button type="button" class="rs-btn" data-rs-theme="sepia">📜 Sepia</button>
-      <button type="button" class="rs-btn" data-rs-theme="navy">♐ Navy</button>
-      <button type="button" class="rs-btn" id="rsPrintBtn">🖨️ In / PDF</button>
+      <button type="button" class="rs-btn active" data-rs-theme="light">Sáng</button>
+      <button type="button" class="rs-btn" data-rs-theme="sepia">Sepia</button>
+      <button type="button" class="rs-btn" data-rs-theme="navy">Navy</button>
+      <button type="button" class="rs-btn" id="rsPrintBtn">In / PDF</button>
     </div>
   </div>
   ${allContent}
@@ -8341,14 +8369,14 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     this.updateThemeIcons(theme);
     if (notify) {
       const labels = {
-        'navy-star': '♐ Navy Nhân Mã',
-        light: '☀️ Sáng chuẩn',
-        sepia: '📜 Giấy ấm Sepia',
-        sage: '🍵 Xanh Trà dịu mắt',
-        nordic: '🌊 Xanh Bắc Cực',
-        rose: '🌸 Hồng Phấn nhẹ',
-        dark: '🌙 Tối Đá Phiến',
-        oled: '🖤 Đen OLED'
+        'navy-star': 'Navy Ban đêm',
+        light: 'Sáng chuẩn',
+        sepia: 'Giấy ấm Sepia',
+        sage: 'Xanh Trà',
+        nordic: 'Xanh Bắc Cực',
+        rose: 'Hồng Phấn',
+        dark: 'Tối Đá Phiến',
+        oled: 'Đen OLED'
       };
       this.showToast(`Đã đổi giao diện: ${labels[theme] || theme}`, 'info');
     }
@@ -8369,12 +8397,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     if (this.toggleCleanModeBtn) {
       this.toggleCleanModeBtn.classList.toggle('active', this.cleanReadingMode);
     }
-    if (this.paneCleanModeBtn) {
-      this.paneCleanModeBtn.classList.toggle('active', this.cleanReadingMode);
-      this.paneCleanModeBtn.textContent = this.cleanReadingMode ? '👁 Hiện thanh' : '👁 Ẩn thanh';
-    }
     if (this.cleanReadingMode) {
-      this.showToast('Đã bật Chế độ Tập trung (Ẩn thanh công cụ). Nhấn Esc hoặc nút góc phải dưới để hiện lại.', 'info');
+      this.showToast('Đã ẩn thanh công cụ. Nhấn Esc hoặc nút góc dưới trái để hiện lại.', 'info');
     }
   }
 
@@ -8762,7 +8786,11 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       const rpdLimit = bucket.rpd || bucket.rpdLimit || 20;
       const entry = this.quotaState?.buckets?.[bucket.bucketId] || { usedToday: 0 };
       const remaining = Math.max(0, rpdLimit - (entry.usedToday || 0));
-      const baseClean = opt.dataset.baseText.replace(/\s*(?:—\s*Còn\s+\d+\/\d+\s*lượt.*|\(\d+\/\d+\))$/i, '');
+      const baseClean = opt.dataset.baseText
+        .replace(/^[^\wÀ-ỹ]+\s*/u, '')
+        .replace(/\s*\bLatest\b/gi, '')
+        .replace(/\s*(?:—\s*Còn\s+\d+\/\d+\s*lượt.*|\(\d+\/\d+\))$/i, '')
+        .trim();
       opt.textContent = `${baseClean} (${remaining}/${rpdLimit})`;
     });
   }
