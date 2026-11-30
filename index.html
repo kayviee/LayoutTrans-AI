@@ -27,7 +27,7 @@
   <!-- Docx.js for exporting to Word -->
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=3.3.0">
+  <link rel="stylesheet" href="style.css?v=3.4.0">
 </head>
 <body class="is-library-view no-doc-loaded">
   <!-- Floating Exit Clean Mode Pill (Bottom-Right when Clean Reading Mode is active) -->
@@ -1015,7 +1015,10 @@
         <div class="modal-title-wrap">
           <strong id="figureLightboxTitle">🔍 Chi tiết Hình minh họa & Bảng dịch thành phần</strong>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs btn-outline" id="lightboxShrinkCropBtn" title="Thu gọn vùng cắt vào trong nếu hình còn dư viền">⊟ Thu gọn cắt</button>
+          <button type="button" class="btn btn-xs btn-outline" id="lightboxExpandCropBtn" title="Mở rộng vùng cắt ra ngoài nếu hình bị sát lề">⊞ Mở rộng cắt</button>
+          <button type="button" class="btn btn-xs btn-outline" id="lightboxEditCropBtn" title="Kéo chọn chính xác 4 cạnh vùng cắt trên trang PDF gốc">✂️ Chỉnh khung</button>
           <button type="button" class="btn btn-xs btn-outline" id="lightboxRotateLeftBtn" title="Xoay hình ngược chiều kim đồng hồ 90°">↺ Xoay trái 90°</button>
           <button type="button" class="btn btn-xs btn-outline" id="lightboxRotateRightBtn" title="Xoay hình thuận chiều kim đồng hồ 90°">↻ Xoay phải 90°</button>
           <button class="modal-close" id="closeFigureLightboxBtn" title="Đóng (Esc)">&times;</button>
@@ -1030,10 +1033,40 @@
     </div>
   </div>
 
+  <!-- Interactive Figure Crop Editor Modal -->
+  <div class="modal-backdrop" id="figureCropModal" style="display: none;">
+    <div class="modal-card figure-crop-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <strong id="figureCropModalTitle">✂️ Căn chỉnh vùng cắt Hình trên trang gốc</strong>
+          <small style="color:var(--text-secondary); margin-left:8px;">Kéo 4 góc hoặc rê khung để chọn chính xác hình</small>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs btn-outline" id="cropModalShrinkBtn" title="Thu gọn đều 4 cạnh vào trong">⊟ Thu gọn</button>
+          <button type="button" class="btn btn-xs btn-outline" id="cropModalExpandBtn" title="Mở rộng đều 4 cạnh ra ngoài">⊞ Mở rộng</button>
+          <button type="button" class="btn btn-xs btn-outline" id="cropModalAutoFitBtn" title="Tự động ôm sát viền hình theo cấu trúc PDF">✨ Tự căn chuẩn</button>
+          <button type="button" class="btn btn-xs btn-primary" id="cropModalApplyBtn">✓ Áp dụng</button>
+          <button class="modal-close" id="closeFigureCropModalBtn" title="Hủy & đóng">&times;</button>
+        </div>
+      </div>
+      <div class="figure-crop-modal-body">
+        <div class="figure-crop-stage" id="figureCropStage">
+          <canvas id="figureCropPageCanvas"></canvas>
+          <div class="figure-crop-box" id="figureCropBox">
+            <div class="crop-handle nw" data-handle="nw"></div>
+            <div class="crop-handle ne" data-handle="ne"></div>
+            <div class="crop-handle sw" data-handle="sw"></div>
+            <div class="crop-handle se" data-handle="se"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Application Logic -->
-  <script src="app.js?v=3.3.0"></script>
+  <script src="app.js?v=3.4.0"></script>
 </body>
 </html>

@@ -608,6 +608,9 @@ class LayoutTransApp {
     // Figure Lightbox Modal
     this.figureLightboxModal = document.getElementById('figureLightboxModal');
     this.closeFigureLightboxBtn = document.getElementById('closeFigureLightboxBtn');
+    this.lightboxShrinkCropBtn = document.getElementById('lightboxShrinkCropBtn');
+    this.lightboxExpandCropBtn = document.getElementById('lightboxExpandCropBtn');
+    this.lightboxEditCropBtn = document.getElementById('lightboxEditCropBtn');
     this.lightboxRotateLeftBtn = document.getElementById('lightboxRotateLeftBtn');
     this.lightboxRotateRightBtn = document.getElementById('lightboxRotateRightBtn');
     this.figureLightboxTitle = document.getElementById('figureLightboxTitle');
@@ -615,6 +618,19 @@ class LayoutTransApp {
     this.figureLightboxDetails = document.getElementById('figureLightboxDetails');
     this.activeLightboxFigure = null;
     this.activeLightboxPageNum = null;
+
+    // Interactive Figure Crop Modal
+    this.figureCropModal = document.getElementById('figureCropModal');
+    this.closeFigureCropModalBtn = document.getElementById('closeFigureCropModalBtn');
+    this.figureCropModalTitle = document.getElementById('figureCropModalTitle');
+    this.figureCropStage = document.getElementById('figureCropStage');
+    this.figureCropPageCanvas = document.getElementById('figureCropPageCanvas');
+    this.figureCropBox = document.getElementById('figureCropBox');
+    this.cropModalShrinkBtn = document.getElementById('cropModalShrinkBtn');
+    this.cropModalExpandBtn = document.getElementById('cropModalExpandBtn');
+    this.cropModalAutoFitBtn = document.getElementById('cropModalAutoFitBtn');
+    this.cropModalApplyBtn = document.getElementById('cropModalApplyBtn');
+    this.activeCropEdit = null;
 
     // Toast
     this.toastContainer = document.getElementById('toastContainer');
@@ -1304,6 +1320,30 @@ class LayoutTransApp {
     if (this.closeFigureLightboxBtn) {
       this.closeFigureLightboxBtn.addEventListener('click', () => this.closeFigureLightbox());
     }
+    if (this.lightboxShrinkCropBtn) {
+      this.lightboxShrinkCropBtn.addEventListener('click', () => {
+        if (this.activeLightboxFigure) {
+          this.shrinkFigureCrop(this.activeLightboxFigure, this.activeLightboxPageNum);
+        }
+      });
+    }
+    if (this.lightboxExpandCropBtn) {
+      this.lightboxExpandCropBtn.addEventListener('click', () => {
+        if (this.activeLightboxFigure) {
+          this.expandFigureCrop(this.activeLightboxFigure, this.activeLightboxPageNum);
+        }
+      });
+    }
+    if (this.lightboxEditCropBtn) {
+      this.lightboxEditCropBtn.addEventListener('click', () => {
+        if (this.activeLightboxFigure) {
+          const fig = this.activeLightboxFigure;
+          const pNum = this.activeLightboxPageNum;
+          this.closeFigureLightbox();
+          this.openFigureCropEditor(fig, pNum);
+        }
+      });
+    }
     if (this.lightboxRotateLeftBtn) {
       this.lightboxRotateLeftBtn.addEventListener('click', () => {
         if (this.activeLightboxFigure) {
@@ -1323,6 +1363,7 @@ class LayoutTransApp {
         if (e.target === this.figureLightboxModal) this.closeFigureLightbox();
       });
     }
+    this.bindFigureCropModalEvents();
     document.addEventListener('keydown', (e) => {
       if (e.altKey && (e.key === 'z' || e.key === 'Z')) {
         e.preventDefault();
@@ -1330,7 +1371,8 @@ class LayoutTransApp {
         return;
       }
       if (e.key === 'Escape') {
-        if (this.figureLightboxModal?.style.display === 'flex') this.closeFigureLightbox();
+        if (this.figureCropModal?.style.display === 'flex') this.closeFigureCropModal();
+        else if (this.figureLightboxModal?.style.display === 'flex') this.closeFigureLightbox();
         else if (this.appearanceStudioModal?.style.display === 'flex') this.closeAppearanceStudio();
         else if (this.quotaModal?.style.display === 'flex') this.closeQuotaModal();
         else if (this.settingsModal?.style.display === 'flex') this.closeSettings();
@@ -1953,10 +1995,11 @@ class LayoutTransApp {
       const total = Math.max(1, book.totalPages || book.translatedPages || 1);
       const done = Math.min(total, book.translatedPages || 0);
       const isComplete = done >= total && done > 0;
-      const sizeMb = book.fileSize ? `${(book.fileSize / (1024 * 1024)).toFixed(1)} MB · ` : '';
+      const sizeText = book.fileSize ? ` · ${(book.fileSize / (1024 * 1024)).toFixed(1)} MB` : '';
       const titleDisplay = book.paperTitleVi || book.fileName;
       const monogram = extractMonogram(titleDisplay);
-      const topHighlightText = `${total} tr. · ${sizeMb}${book.fileName}`;
+      const topHighlightText = book.fileName || book.paperCategory || 'PDF';
+      const topHighlightTooltip = `${total} trang${sizeText} · ${book.fileName || ''}`;
       const inferredMode = book.styleMode === 'explain' ? 'Giải thích' : (book.styleMode === 'standard' ? 'Bản dịch gốc' : 'Đã lưu');
       const langCode = String(book.targetLanguage || 'vi').toUpperCase();
 
@@ -1969,13 +2012,13 @@ class LayoutTransApp {
           <div class="book-content">
             <div>
               <div class="book-top-meta">
-                <span class="book-category-tag" title="${this.escapeHtml(topHighlightText)}">${this.escapeHtml(topHighlightText)}</span>
+                <span class="book-category-tag" title="${this.escapeHtml(topHighlightTooltip)}">${this.escapeHtml(topHighlightText)}</span>
                 <span class="book-date">${formatTimeAgo(book.updatedAt)}</span>
               </div>
               <h4 class="book-title">${this.escapeHtml(titleDisplay)}</h4>
             </div>
             <div class="book-footer">
-              <span class="book-mode-chip">${this.escapeHtml(inferredMode)} · ${this.escapeHtml(langCode)}</span>
+              <span class="book-mode-chip">${this.escapeHtml(inferredMode)} · ${this.escapeHtml(langCode)} · ${total} tr.</span>
               <div class="book-actions">
                 <button type="button" class="book-open-btn" data-open-doc="${this.escapeHtml(book.docId)}">Mở đọc</button>
                 <button type="button" class="book-delete-btn" data-delete-doc="${this.escapeHtml(book.docId)}" title="Xóa khỏi Kệ sách" aria-label="Xóa tài liệu">
@@ -2415,8 +2458,9 @@ class LayoutTransApp {
       const unscaledViewport = page.getViewport({ scale: 1 });
       if (shouldExtractProfiles) {
         const textContent = await page.getTextContent();
-        const sourceStyle = this.analyzeSourcePage(textContent, unscaledViewport.width);
         const textItems = this.extractSourceTextItems(textContent, unscaledViewport);
+        const sourceStyle = this.analyzeSourcePage(textContent, unscaledViewport.width, unscaledViewport.height, textItems);
+        const mediaBoxes = await this.extractPageMediaBoxes(page, unscaledViewport);
         const geoText = this.buildGeometricReadingOrderText(textItems, sourceStyle.columnCount);
         const text = geoText.fullText || textContent.items
           .map(item => typeof item.str === 'string' ? item.str : '')
@@ -2431,6 +2475,7 @@ class LayoutTransApp {
           characterCount: text.length,
           wordCount: text ? text.split(/\s+/).length : 0,
           textItems,
+          mediaBoxes,
           ...sourceStyle
         });
       }
@@ -2473,7 +2518,96 @@ class LayoutTransApp {
     if (shouldExtractProfiles) this.applySourceDocumentProfile();
   }
 
-  analyzeSourcePage(textContent, pageWidth) {
+  async extractPageMediaBoxes(page, viewport) {
+    const images = [];
+    const frames = [];
+    try {
+      const OPS = window.pdfjsLib?.OPS;
+      if (!OPS || !page?.getOperatorList) return { images, frames };
+      const opList = await page.getOperatorList();
+      const fnArray = opList?.fnArray || [];
+      const argsArray = opList?.argsArray || [];
+      const pw = Number(viewport?.width) || 1;
+      const ph = Number(viewport?.height) || 1;
+
+      const mulMat = (m1, m2) => [
+        m1[0] * m2[0] + m1[2] * m2[1],
+        m1[1] * m2[0] + m1[3] * m2[1],
+        m1[0] * m2[2] + m1[2] * m2[3],
+        m1[1] * m2[2] + m1[3] * m2[3],
+        m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+        m1[1] * m2[4] + m1[3] * m2[5] + m1[5]
+      ];
+      const mapRectToNorm = (m, x0, y0, x1, y1) => {
+        const pts = [
+          [m[0] * x0 + m[2] * y0 + m[4], m[1] * x0 + m[3] * y0 + m[5]],
+          [m[0] * x1 + m[2] * y0 + m[4], m[1] * x1 + m[3] * y0 + m[5]],
+          [m[0] * x0 + m[2] * y1 + m[4], m[1] * x0 + m[3] * y1 + m[5]],
+          [m[0] * x1 + m[2] * y1 + m[4], m[1] * x1 + m[3] * y1 + m[5]]
+        ];
+        const xs = pts.map(p => (p[0] / pw) * 1000);
+        const ys = pts.map(p => (p[1] / ph) * 1000);
+        const ymin = Math.max(0, Math.min(1000, Math.min(...ys)));
+        const xmin = Math.max(0, Math.min(1000, Math.min(...xs)));
+        const ymax = Math.max(0, Math.min(1000, Math.max(...ys)));
+        const xmax = Math.max(0, Math.min(1000, Math.max(...xs)));
+        return [Math.round(ymin), Math.round(xmin), Math.round(ymax), Math.round(xmax)];
+      };
+      const pushUniqueBox = (arr, box, minW, minH) => {
+        const [y0, x0, y1, x1] = box;
+        const w = x1 - x0;
+        const h = y1 - y0;
+        if (w < minW || h < minH) return;
+        if (w > 915 && h > 905) return; // ignore full-page backgrounds / borders
+        if ((y1 < 64 && h < 70) || (y0 > 936 && h < 70)) return; // ignore running banner headers/footers
+        const dup = arr.some(b => (
+          Math.abs(b[0] - y0) <= 6 && Math.abs(b[1] - x0) <= 6
+          && Math.abs(b[2] - y1) <= 6 && Math.abs(b[3] - x1) <= 6
+        ));
+        if (!dup) arr.push(box);
+      };
+
+      let ctm = Array.isArray(viewport.transform) && viewport.transform.length === 6
+        ? viewport.transform.slice()
+        : [1, 0, 0, -1, 0, ph];
+      const stack = [];
+
+      for (let i = 0; i < fnArray.length; i++) {
+        const fn = fnArray[i];
+        const args = argsArray[i];
+        if (fn === OPS.save) {
+          stack.push(ctm.slice());
+        } else if (fn === OPS.restore) {
+          if (stack.length > 0) ctm = stack.pop();
+        } else if (fn === OPS.transform && Array.isArray(args) && args.length === 6) {
+          ctm = mulMat(ctm, args);
+        } else if (fn === OPS.paintFormXObjectBegin) {
+          stack.push(ctm.slice());
+          if (Array.isArray(args?.[0]) && args[0].length === 6) {
+            ctm = mulMat(ctm, args[0]);
+          }
+        } else if (fn === OPS.paintFormXObjectEnd) {
+          if (stack.length > 0) ctm = stack.pop();
+        } else if (
+          fn === OPS.paintImageXObject
+          || fn === OPS.paintInlineImageXObject
+          || fn === OPS.paintImageMaskXObject
+        ) {
+          pushUniqueBox(images, mapRectToNorm(ctm, 0, 0, 1, 1), 65, 45);
+        } else if (fn === OPS.constructPath && Array.isArray(args?.[2]) && args[2].length === 4) {
+          const minMax = args[2];
+          if (minMax.every(Number.isFinite)) {
+            pushUniqueBox(frames, mapRectToNorm(ctm, minMax[0], minMax[1], minMax[2], minMax[3]), 95, 65);
+          }
+        }
+      }
+    } catch (e) {
+      // Non-fatal: fallback to text/canvas heuristic crop
+    }
+    return { images, frames };
+  }
+
+  analyzeSourcePage(textContent, pageWidth, pageHeight = 0, textItems = []) {
     const styles = textContent.styles || {};
     let serifCharacters = 0;
     let sansCharacters = 0;
@@ -2493,7 +2627,8 @@ class LayoutTransApp {
       const y = Number(item.transform?.[5]);
       const width = Number(item.width);
       if (!text || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(width) || width <= 0) return;
-      const lineKey = Math.round(y / 2) * 2;
+      // Use 4.5pt vertical bucketing so slightly staggered 2-column baselines still align
+      const lineKey = Math.round(y / 4.5) * 4.5;
       if (!lineGroups.has(lineKey)) lineGroups.set(lineKey, []);
       lineGroups.get(lineKey).push({ x, end: x + width, characters: text.length });
     });
@@ -2517,23 +2652,61 @@ class LayoutTransApp {
       const totalCharacters = merged.reduce((sum, segment) => sum + segment.characters, 0);
       if (totalCharacters < 20) return;
       substantialLines += 1;
-      const leftSegment = merged.find(segment => segment.x < pageWidth * 0.18 && segment.characters >= 10);
-      const rightSegment = merged.find(segment => segment.x > pageWidth * 0.46 && segment.characters >= 10);
+      const leftSegment = merged.find(segment => segment.x < pageWidth * 0.22 && segment.characters >= 10);
+      const rightSegment = merged.find(segment => segment.x > pageWidth * 0.45 && segment.characters >= 10);
       if (leftSegment && rightSegment && leftSegment.end < rightSegment.x) splitLines += 1;
     });
 
-    // Require repeated, side-by-side text lines across a real center gutter.
-    // Author/affiliation rows can have balanced text on both halves of the page,
-    // but they are metadata and must not make a one-column abstract look two-column.
-    const isTwoColumn = substantialLines >= 8
+    // Geometric center-gutter balance (tolerant of vertically staggered 2-column baselines)
+    let leftChars = 0;
+    let rightChars = 0;
+    let crossingChars = 0;
+    let lMinY = 1000;
+    let lMaxY = 0;
+    let rMinY = 1000;
+    let rMaxY = 0;
+    if (Array.isArray(textItems) && textItems.length > 0) {
+      textItems.forEach(item => {
+        if (item.rotation === 90 || item.rotation === 270) return;
+        const [y0, x0, y1, x1] = item.bbox || [0, 0, 0, 0];
+        if (y1 < 68 || y0 > 925) return; // ignore running headers/footers
+        const len = String(item.text || '').replace(/\s+/g, '').length;
+        if (!len) return;
+        if (x1 <= 505 && x0 < 450) {
+          leftChars += len;
+          lMinY = Math.min(lMinY, y0);
+          lMaxY = Math.max(lMaxY, y1);
+        } else if (x0 >= 495 && x1 > 550) {
+          rightChars += len;
+          rMinY = Math.min(rMinY, y0);
+          rMaxY = Math.max(rMaxY, y1);
+        } else if (x0 < 430 && x1 > 570) {
+          crossingChars += len;
+        }
+      });
+    }
+    const overlapY = Math.max(0, Math.min(lMaxY, rMaxY) - Math.max(lMinY, rMinY));
+    const gutterTwoCol = leftChars >= 320
+      && rightChars >= 320
+      && overlapY >= 190
+      && crossingChars <= Math.min(leftChars, rightChars) * 0.55;
+
+    const splitRatio = substantialLines ? splitLines / substantialLines : 0;
+    const isTwoColumn = gutterTwoCol || (
+      substantialLines >= 8
       && splitLines >= 4
-      && splitLines / substantialLines >= 0.16;
+      && splitRatio >= 0.16
+    );
 
     return {
       serifCharacters,
       sansCharacters,
+      leftChars,
+      rightChars,
+      crossingChars,
+      overlapY,
       columnCount: isTwoColumn ? 2 : 1,
-      splitLineRatio: substantialLines ? splitLines / substantialLines : 0
+      splitLineRatio: Math.max(splitRatio, gutterTwoCol ? 0.5 : 0)
     };
   }
 
@@ -2756,10 +2929,176 @@ class LayoutTransApp {
       };
     }
 
-    return { bbox: rawBbox, rotation: explicitRotate || 0, autoRotated: false };
+    return this.refineUprightFigureBbox(pageNum, rawBbox, explicitRotate);
+  }
+
+  refineUprightFigureBbox(pageNum, rawBbox, explicitRotate = 0) {
+    if (!Array.isArray(rawBbox) || rawBbox.length !== 4) {
+      return { bbox: rawBbox, rotation: explicitRotate || 0, autoRotated: false };
+    }
+    const profile = this.getSourcePageProfile(pageNum);
+    const items = Array.isArray(profile?.textItems) ? profile.textItems : [];
+    const mediaBoxes = profile?.mediaBoxes || { images: [], frames: [] };
+    let [ymin, xmin, ymax, xmax] = rawBbox.map(Number);
+    const rawArea = Math.max(1, (ymax - ymin) * (xmax - xmin));
+
+    const getInterArea = (a, b) => {
+      const iy = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
+      const ix = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+      return iy * ix;
+    };
+
+    // 1. Snap to embedded PDF raster image box(es) when present (eliminates LLM top/bottom padding & header bleed)
+    let snappedRaster = false;
+    const candidateImages = (mediaBoxes.images || []).filter(img => {
+      const imgArea = Math.max(1, (img[2] - img[0]) * (img[3] - img[1]));
+      const cy = (img[0] + img[2]) / 2;
+      const cx = (img[1] + img[3]) / 2;
+      const centerInside = cy >= ymin - 55 && cy <= ymax + 55 && cx >= xmin - 55 && cx <= xmax + 55;
+      const inter = getInterArea([ymin - 25, xmin - 25, ymax + 25, xmax + 25], img);
+      return centerInside || (inter / Math.min(rawArea, imgArea) >= 0.32);
+    });
+
+    if (candidateImages.length > 0) {
+      let uY0 = Math.min(...candidateImages.map(b => b[0]));
+      let uX0 = Math.min(...candidateImages.map(b => b[1]));
+      let uY1 = Math.max(...candidateImages.map(b => b[2]));
+      let uX1 = Math.max(...candidateImages.map(b => b[3]));
+
+      // Re-attach short non-caption external axis/legend labels sitting right outside a small heatmap/chart image
+      const extLabels = items.filter(item => {
+        const [iy0, ix0, iy1, ix1] = item.bbox || [0, 0, 0, 0];
+        const t = (item.text || '').trim();
+        if (!t || t.length > 42 || iy1 < 68 || iy0 > 925) return false;
+        if (/^(?:figure|fig\.?|hình|table|bảng|gao and zhang|doi:|10\.\d{4})/i.test(t)) return false;
+        const nearUnion = iy0 >= Math.max(68, ymin - 10) && iy1 <= Math.min(925, ymax + 10)
+          && ix0 >= xmin - 10 && ix1 <= xmax + 10
+          && (iy1 >= uY0 - 28 && iy0 <= uY1 + 28 && ix1 >= uX0 - 45 && ix0 <= uX1 + 45);
+        const outsideUnion = iy0 < uY0 || iy1 > uY1 || ix0 < uX0 || ix1 > uX1;
+        return nearUnion && outsideUnion;
+      });
+      if (extLabels.length > 0 && extLabels.length <= 24) {
+        extLabels.forEach(item => {
+          uY0 = Math.min(uY0, item.bbox[0]);
+          uX0 = Math.min(uX0, item.bbox[1]);
+          uY1 = Math.max(uY1, item.bbox[2]);
+          uX1 = Math.max(uX1, item.bbox[3]);
+        });
+      }
+
+      ymin = Math.max(0, Math.round(uY0 - 4));
+      xmin = Math.max(0, Math.round(uX0 - 4));
+      ymax = Math.min(1000, Math.round(uY1 + 4));
+      xmax = Math.min(1000, Math.round(uX1 + 4));
+      snappedRaster = true;
+    } else if ((mediaBoxes.frames || []).length > 0) {
+      // 2. For pure vector figures, tighten to enclosing vector frame if smaller & well-aligned
+      const matchingFrames = (mediaBoxes.frames || []).filter(fr => {
+        const frArea = Math.max(1, (fr[2] - fr[0]) * (fr[3] - fr[1]));
+        const inter = getInterArea(rawBbox, fr);
+        return inter / Math.min(rawArea, frArea) >= 0.52 && frArea <= rawArea * 1.45;
+      });
+      if (matchingFrames.length > 0) {
+        matchingFrames.sort((a, b) => {
+          const areaA = (a[2] - a[0]) * (a[3] - a[1]);
+          const areaB = (b[2] - b[0]) * (b[3] - b[1]);
+          return areaA - areaB;
+        });
+        const best = matchingFrames[0];
+        ymin = Math.max(0, Math.round(best[0] - 3));
+        xmin = Math.max(0, Math.round(best[1] - 3));
+        ymax = Math.min(1000, Math.round(best[2] + 3));
+        xmax = Math.min(1000, Math.round(best[3] + 3));
+      }
+    }
+
+    // 3. Always strip top running headers (e.g. "Gao and Zhang", DOI banners) and bottom running footers
+    const headerItems = items.filter(it => it.bbox && it.bbox[2] <= 66 && (it.text || '').trim().length > 0);
+    if (headerItems.length > 0) {
+      const headerBottom = Math.max(...headerItems.map(it => it.bbox[2]));
+      const belowHeader = items.filter(it => it.bbox && it.bbox[0] > headerBottom + 8);
+      if (belowHeader.length > 0 && ymin <= headerBottom + 12) {
+        ymin = Math.max(ymin, Math.round(headerBottom + 6));
+      }
+    }
+    const footerItems = items.filter(it => it.bbox && it.bbox[0] >= 928 && (it.text || '').trim().length > 0);
+    if (footerItems.length > 0) {
+      const footerTop = Math.min(...footerItems.map(it => it.bbox[0]));
+      if (ymax >= footerTop - 12) {
+        ymax = Math.min(ymax, Math.round(footerTop - 6));
+      }
+    }
+
+    // 4. Exclude Figure caption text lines ("FIGURE 1 ...", "Fig. 2 ...") so captions are never sliced in half
+    const captionHeaderRegex = /^(?:figure|fig\.?|hình|chart|scheme|plate|sơ đồ)\s*\d+\b/i;
+    const overlappingCaptions = items.filter(it => {
+      if (!it.bbox) return false;
+      const [iy0, ix0, iy1, ix1] = it.bbox;
+      const t = (it.text || '').trim();
+      return captionHeaderRegex.test(t)
+        && ix1 >= xmin - 50 && ix0 <= xmax + 50
+        && iy0 >= ymin - 25 && iy1 <= ymax + 45;
+    });
+    if (overlappingCaptions.length > 0) {
+      const capHead = overlappingCaptions[0];
+      const capMidY = (capHead.bbox[0] + capHead.bbox[2]) / 2;
+      const boxMidY = (ymin + ymax) / 2;
+      if (capMidY >= boxMidY) {
+        ymax = Math.min(ymax, Math.round(capHead.bbox[0] - 4));
+      } else {
+        // Walk down consecutive caption lines to clip below the whole top caption
+        let capEndY = capHead.bbox[2];
+        const sortedAfter = items
+          .filter(it => it.bbox && it.bbox[0] >= capHead.bbox[0] && it.bbox[0] <= capEndY + 120 && it.bbox[1] <= xmax + 40 && it.bbox[3] >= xmin - 40)
+          .sort((a, b) => a.bbox[0] - b.bbox[0]);
+        for (const line of sortedAfter) {
+          if (line.bbox[0] <= capEndY + 14) {
+            capEndY = Math.max(capEndY, line.bbox[2]);
+          } else {
+            break;
+          }
+        }
+        ymin = Math.max(ymin, Math.round(capEndY + 4));
+      }
+    }
+
+    // Sanity guard so refinement never collapses a valid box
+    if (ymax - ymin < 45 || xmax - xmin < 45) {
+      return { bbox: rawBbox, rotation: explicitRotate || 0, autoRotated: false };
+    }
+
+    return {
+      bbox: [ymin, xmin, ymax, xmax],
+      rotation: explicitRotate || 0,
+      autoRotated: false,
+      snappedRaster
+    };
   }
 
   applySourceDocumentProfile() {
+    const bodyPages = this.sourcePageProfiles.filter(profile => profile.pageNum >= 2 && profile.characterCount >= 450);
+    const detectedTwoColCount = bodyPages.filter(profile => profile.columnCount === 2).length;
+    const isMajorityTwoCol = bodyPages.length >= 2 && (detectedTwoColCount / bodyPages.length) >= 0.45;
+    if (isMajorityTwoCol) {
+      this.sourcePageProfiles.forEach(profile => {
+        if (profile.pageNum >= 2 && profile.columnCount !== 2) {
+          const looksPureOneCol = (profile.crossingChars || 0) > (profile.leftChars || 0) + (profile.rightChars || 0);
+          const hasDualMass = (profile.leftChars || 0) >= 240 && (profile.rightChars || 0) >= 240;
+          if (!looksPureOneCol && (hasDualMass || profile.characterCount >= 700)) {
+            profile.columnCount = 2;
+            const geoText = this.buildGeometricReadingOrderText(profile.textItems || [], 2);
+            if (geoText.fullText) {
+              profile.leftColText = geoText.leftColText || '';
+              profile.rightColText = geoText.rightColText || '';
+              profile.text = geoText.fullText;
+            }
+            const wrapper = this.pdfPagesRenderContainer?.querySelector(`.pdf-page-wrapper[data-page-num="${profile.pageNum}"]`);
+            if (wrapper) wrapper.dataset.columnCount = '2';
+          }
+        }
+      });
+    }
+
     const serifCharacters = this.sourcePageProfiles.reduce((sum, profile) => sum + (profile.serifCharacters || 0), 0);
     const sansCharacters = this.sourcePageProfiles.reduce((sum, profile) => sum + (profile.sansCharacters || 0), 0);
     const textHeavyPages = this.sourcePageProfiles.filter(profile => profile.characterCount >= 500);
@@ -3982,6 +4321,52 @@ class LayoutTransApp {
           }
         }
       });
+    }
+
+    // 6b. Enforce consistent 2-column body flow across body pages of a 2-column academic document
+    const sourceProfile = this.getSourcePageProfile(pageNum);
+    if (pageNum > 1 && sourceProfile?.columnCount === 2 && !root.querySelector('.references-section, .front-matter-grid, .sidebar-abstract-grid')) {
+      const hasMultiCol = Boolean(root.querySelector('.multi-column-flow.cols-2, .multi-column-flow.cols-3, .layout-2col, .book-columns-2'));
+      const markWideMediaSpanAll = (containerEl) => {
+        [...containerEl.querySelectorAll('figure.paper-figure, figure.figure-wrapper')].forEach(fig => {
+          if (fig.querySelector('.translated-diagram')) {
+            fig.classList.add('span-all');
+            return;
+          }
+          try {
+            const b = JSON.parse(fig.getAttribute('data-bbox') || 'null');
+            if (Array.isArray(b) && (b[3] - b[1]) >= 520) fig.classList.add('span-all');
+          } catch (e) {}
+        });
+        [...containerEl.querySelectorAll('.table-scroll')].forEach(wrap => {
+          if (wrap.closest('figure')) return;
+          const tbl = wrap.querySelector('table');
+          if (!tbl) return;
+          const colCount = tbl.querySelectorAll('thead th, tr:first-child th, tr:first-child td').length;
+          const textLen = (tbl.textContent || '').replace(/\s+/g, ' ').trim().length;
+          if (colCount >= 4 || (colCount >= 3 && textLen >= 340)) {
+            wrap.classList.add('span-all');
+          }
+        });
+      };
+
+      if (!hasMultiCol) {
+        const excludedTags = '.source-page-toolbar, .page-footnotes, .page-footer-bar, .references-section';
+        const bodyNodes = [...root.children].filter(el => !el.matches(excludedTags));
+        const bodyTextLen = bodyNodes.reduce((sum, el) => sum + ((el.textContent || '').trim().length), 0);
+        if (bodyNodes.length >= 2 && bodyTextLen >= 220) {
+          const flowDiv = document.createElement('div');
+          flowDiv.className = 'multi-column-flow cols-2';
+          root.insertBefore(flowDiv, bodyNodes[0]);
+          bodyNodes.forEach(el => flowDiv.appendChild(el));
+          markWideMediaSpanAll(flowDiv);
+        }
+      } else {
+        const existingFlow = root.querySelector('.multi-column-flow.cols-2');
+        if (existingFlow) {
+          markWideMediaSpanAll(existingFlow);
+        }
+      }
     }
 
     // 7. Extract inline footnotes (e.g. "1 Đã bị Thống đốc...", "2 Các nhân vật...", "3 Mặc dù trên thực tế...")
@@ -5712,12 +6097,29 @@ ${layoutGuide}
 ${boundaryContext}${glossarySection}
 ${modeSpecificRules}
 
-QUY TẮC SỐ 4 — HÌNH MINH HỌA & SƠ ĐỒ (SÁT BẢN GỐC & TIẾT KIỆM TOKEN):
-- KHÔNG chèn chữ đè lên ảnh.
-- Với mỗi Hình minh họa / Biểu đồ / Sơ đồ ở trang N:
-  1. Tạo thẻ <figure class="paper-figure" data-page="N" data-bbox="[ymin,xmin,ymax,xmax]"> với data-bbox theo thang 0–1000 ôm sát vùng hình gốc.
-  2. Đặt <div class="figure-image-slot"></div> ở đầu tiên bên trong <figure>.
-  3. Đặt <figcaption><strong>${langCfg.figurePrefix} ...:</strong> [Dịch đầy đủ 100% chú thích hình sang ${langCfg.nativeName}]. Nếu bên trong hình có các nhãn chữ quan trọng cần dịch, trình bày gọn ngay cuối figcaption trong thẻ <span class="fig-labels-inline"><strong>${langCfg.figLabelsPrefix}</strong> Original Label 1 → Bản dịch 1; Original Label 2 → Bản dịch 2</span>.</figcaption>.
+QUY TẮC SỐ 4 — HÌNH MINH HỌA, BIỂU ĐỒ & SƠ ĐỒ (CHUẨN LUKA-LOOP, KHÔNG DÙNG AI TẠO ẢNH):
+- TUYỆT ĐỐI KHÔNG chèn nhãn dịch trôi nổi đè lên thẻ ảnh.
+- Với MỖI Hình minh họa / Biểu đồ / Sơ đồ ở trang N:
+  1. BẮT BUỘC tạo <figure class="paper-figure" data-page="N" data-bbox="[ymin,xmin,ymax,xmax]"> với data-bbox theo thang 0–1000 ôm CHỈ đúng khung đồ họa của hình gốc (KHÔNG bao gồm header tên tác giả/DOI trên cùng trang và KHÔNG bao gồm dòng chú thích "FIGURE X..." bên dưới).
+  2. **Phân loại 2 nhóm thông minh để dịch trọn vẹn nội dung bên trong Hình:**
+     - **Nhóm A (Sơ đồ quy trình, mô hình khái niệm, lưu đồ khối–mũi tên nhiều chữ bên trong, ví dụ Hình 1 / Hình 2):**
+       Ngoài <div class="figure-image-slot"></div> (để đối chiếu ảnh gốc), BẮT BUỘC dựng thêm khối <div class="translated-diagram"> tái tạo sơ đồ **100% bằng ${langCfg.nativeName}** ngay bên trong <figure> bằng cấu trúc HTML/CSS chuẩn sau (giữ đúng màu nhấn & logic nối):
+       <div class="translated-diagram">
+         <div class="diagram-tier">
+           <div class="diagram-grid cols-5"> <!-- hoặc cols-2 / cols-3 / cols-4 -->
+             <div class="diagram-card accent-blue"> <!-- accent-blue | accent-emerald | accent-indigo | accent-amber | accent-rose | accent-slate -->
+               <div class="diagram-card-title">[Tiêu đề hộp đã dịch]</div>
+               <ul><li>[Ý chi tiết 1...]</li></ul>
+             </div>
+           </div>
+           <div class="diagram-connector">↓ [Nhãn mũi tên nối nếu có]</div>
+           <div class="diagram-branch-note">↻ [Nhánh phản hồi nét đứt / Ghi chú rẽ nhánh nếu có]</div>
+         </div>
+       </div>
+       Dịch ĐẦY ĐỦ 100% mọi tiêu đề hộp, mã ký hiệu (B1..B5, C1..C19), gạch đầu dòng và nhãn mũi tên; KHÔNG tóm tắt!
+     - **Nhóm B (Ảnh chụp thực nghiệm, biểu đồ mật độ, scatter/bar/line plot hoặc sơ đồ quá phức tạp):**
+       Đặt <div class="figure-image-slot"></div> ở đầu tiên bên trong <figure>, VÀ **BẮT BUỘC** tạo bảng dịch toàn bộ chữ/nhãn trục/chú giải trong hình bằng <div class="figure-translation-box"><div class="figure-translation-header">📊 Dịch chi tiết các thành phần & nhãn trong Hình</div><div class="table-scroll"><table class="figure-translation-table"><thead><tr><th>Thành phần gốc</th><th>Bản dịch ${langCfg.nativeName}</th></tr></thead><tbody><tr><td class="fig-src-cell">...</td><td class="fig-vi-cell">...</td></tr></tbody></table></div></div> (nếu biểu đồ cực đơn giản chỉ có 2–5 nhãn ngắn, có thể dùng <span class="fig-labels-inline"><strong>${langCfg.figLabelsPrefix}</strong> ...</span> ở cuối figcaption).
+  3. Đặt <figcaption><strong>${langCfg.figurePrefix} ...:</strong> [Dịch đầy đủ 100% chú thích hình sang ${langCfg.nativeName}]</figcaption>.
 
 QUY TẮC SỐ 5 — BẢNG DỮ LIỆU (TABLES) VÀ TÀI LIỆU THAM KHẢO (REFERENCES):
 - Với Bảng dữ liệu (Table): đặt tiêu đề bảng trong <caption class="table-caption"><strong>${langCfg.tablePrefix} ...:</strong> ...</caption> và dịch đầy đủ 100% các ô trong <div class="table-scroll"><table><caption>...</caption><thead>...</thead><tbody>...</tbody></table></div>.
@@ -5957,6 +6359,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       'fig-comp-cell', 'fig-src-cell', 'fig-vi-cell', 'fig-labels-inline', 'fig-labels',
       'auto-doc-toc-box', 'toc-level-h2', 'toc-level-h3',
       'translated-diagram', 'diagram-section', 'diagram-title', 'diagram-flow', 'diagram-box', 'diagram-arrow',
+      'diagram-tier', 'diagram-grid', 'cols-4', 'cols-5', 'diagram-card', 'diagram-card-title', 'diagram-connector', 'diagram-branch-note',
+      'accent-blue', 'accent-emerald', 'accent-indigo', 'accent-amber', 'accent-rose', 'accent-slate',
       'table-scroll', 'table-caption', 'page-footnotes', 'consolidated-footnotes', 'footnotes-title', 'footnote-item',
       'footnote-link', 'footnote-backref', 'citation-link', 'reference-number-link',
       'term-vi', 'term-en', 'term-explain', 'term-gloss',
@@ -6240,6 +6644,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       } catch (error) {}
       if (!figureBbox) return false;
       const [ymin, xmin, ymax, xmax] = figureBbox;
+      const figureArea = Math.max(0, (ymax - ymin) * (xmax - xmin));
       const sourceLabels = (pageProfile?.textItems || []).filter(item => {
         const [itemYMin, itemXMin, itemYMax, itemXMax] = item.bbox || [];
         const centerX = (itemXMin + itemXMax) / 2;
@@ -6248,21 +6653,33 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
           && centerX >= xmin && centerX <= xmax
           && centerY >= ymin && centerY <= ymax;
       });
-      const hasTranslationTable = Boolean(
-        figure.querySelector('.figure-translation-table tbody tr')
-        || figure.querySelector('.translated-diagram')
+      const hasEmbeddedImage = (pageProfile?.mediaBoxes?.images || []).some(img => {
+        const iy = Math.max(0, Math.min(ymax, img[2]) - Math.max(ymin, img[0]));
+        const ix = Math.max(0, Math.min(xmax, img[3]) - Math.max(xmin, img[1]));
+        return iy * ix > 12000;
+      });
+      const captionText = (figure.querySelector('figcaption')?.textContent || '').trim();
+      const looksPurePhoto = sourceLabels.length < 2
+        && /\b(?:photograph|portrait|microscop|histolog|screenshot|ảnh chụp|chân dung)\b/i.test(captionText)
+        && !/\b(?:model|procedure|framework|chart|diagram|graph|workflow|plot|mô hình|quy trình|sơ đồ|biểu đồ)\b/i.test(captionText);
+      const needsContentTranslation = sourceLabels.length >= 2
+        || ((hasEmbeddedImage || figureArea >= 35000) && !looksPurePhoto);
+      const hasTranslatedDiagramOrLabels = Boolean(
+        figure.querySelector('.translated-diagram')
+        || figure.querySelector('.figure-translation-table tbody tr')
         || figure.querySelector('.figure-labels-list li')
         || figure.querySelector('.fig-labels-inline')
         || figure.querySelector('.fig-labels')
-        || (figure.querySelector('figcaption')?.textContent || '').trim().length >= 12
       );
-      return sourceLabels.length >= 2 && !hasTranslationTable;
+      return needsContentTranslation && !hasTranslatedDiagramOrLabels;
     });
     if (figureMissingTranslatedLabels) {
-      return { passed: false, code: 'FIGURE_LABELS_MISSING', message: 'hình/biểu đồ chưa có chú thích hoặc dòng dịch nhãn hình', lengthRatio };
+      return { passed: false, code: 'FIGURE_LABELS_MISSING', message: 'hình/sơ đồ có chữ bên trong nhưng chưa có sơ đồ Việt hóa hoặc bảng dịch nhãn hình', lengthRatio };
     }
 
-    const isReferencePage = /\breferences\b/i.test(sourceText) || Boolean(structureTemplate.content.querySelector('.references-section'));
+    const isReferencePage = /^(?:\s*)(?:references|bibliography)\s*$/im.test(sourceText)
+      || /\b(?:references|bibliography)\b(?:\s+\[\d+\]|\s+\d+\.|\s+[A-Z][a-z]+,\s+[A-Z]\.)/i.test(sourceText)
+      || Boolean(structureTemplate.content.querySelector('.references-section, ol.references-list'));
     if (pageProfile?.columnCount === 2 && sourceLength >= 700 && !isReferencePage) {
       const columnGrid = structureTemplate.content.querySelector('.layout-2col');
       const multiColFlow = structureTemplate.content.querySelector('.multi-column-flow.cols-2, .multi-column-flow.cols-3');
@@ -6654,9 +7071,9 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     }
   }
 
-  cropBboxFromCanvas(sourceCanvas, bbox, rotationDeg = 0) {
+  cropBboxFromCanvas(sourceCanvas, bbox, rotationDeg = 0, options = {}) {
+    const { skipTrim = false, pad = 3, trimMargin = 8 } = options || {};
     const [ymin, xmin, ymax, xmax] = bbox;
-    const pad = 4; // subtle breathing room around cropped figure
     const safeXMin = Math.max(0, xmin - pad);
     const safeYMin = Math.max(0, ymin - pad);
     const safeXMax = Math.min(1000, xmax + pad);
@@ -6677,8 +7094,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     ctx.fillRect(0, 0, cropW, cropH);
     ctx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
-    // Auto-trim excess blank white margins around the figure while keeping a clean 12px border
-    const trimmedCanvas = this.trimCanvasWhitespace(cropCanvas, 12);
+    // Auto-trim excess blank white margins unless user intentionally set a manual frame
+    const trimmedCanvas = skipTrim ? cropCanvas : this.trimCanvasWhitespace(cropCanvas, trimMargin);
 
     const normalizedRotation = ((Math.round(Number(rotationDeg) / 90) * 90) % 360 + 360) % 360;
     if (normalizedRotation === 0) {
@@ -6778,8 +7195,11 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const currentRot = parseInt(fig.dataset.rotate || '0', 10) || 0;
     const nextRot = ((currentRot + deltaDeg) % 360 + 360) % 360;
     fig.dataset.rotate = String(nextRot);
+    fig.dataset.inPlaceVi = '0';
 
-    this.refreshCroppedFigureImage(fig, pageNum, bbox, nextRot);
+    const skipTrim = fig.dataset.manualCrop === '1';
+    this.refreshCroppedFigureImage(fig, pageNum, bbox, nextRot, { skipTrim });
+    this.persistFigureCropToChunkCache(fig);
   }
 
   expandFigureCrop(fig, pageNum) {
@@ -6793,24 +7213,410 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
 
     const [ymin, xmin, ymax, xmax] = bbox;
     const expanded = [
-      Math.max(0, Math.round(ymin - 55)),
-      Math.max(0, Math.round(xmin - 40)),
-      Math.min(1000, Math.round(ymax + 55)),
-      Math.min(1000, Math.round(xmax + 40))
+      Math.max(0, Math.round(ymin - 26)),
+      Math.max(0, Math.round(xmin - 22)),
+      Math.min(1000, Math.round(ymax + 26)),
+      Math.min(1000, Math.round(xmax + 22))
     ];
     fig.dataset.bbox = JSON.stringify(expanded);
+    fig.dataset.manualCrop = '1';
+    fig.dataset.inPlaceVi = '0';
     const currentRot = parseInt(fig.dataset.rotate || '0', 10) || 0;
-    this.refreshCroppedFigureImage(fig, pageNum, expanded, currentRot);
-    this.showToast('📐 Đã mở rộng vùng cắt hình ra các phía!', 'info');
+    this.refreshCroppedFigureImage(fig, pageNum, expanded, currentRot, { skipTrim: true });
+    this.persistFigureCropToChunkCache(fig);
+    this.showToast('⊞ Đã nới rộng vùng cắt hình ra ngoài!', 'info');
   }
 
-  refreshCroppedFigureImage(fig, pageNum, bbox, rotationDeg) {
+  shrinkFigureCrop(fig, pageNum) {
+    if (!fig) return;
+    let bbox = null;
+    try {
+      const parsed = JSON.parse(fig.dataset.bbox || 'null');
+      if (Array.isArray(parsed) && parsed.length === 4) bbox = parsed;
+    } catch (e) {}
+    if (!bbox) return;
+
+    const [ymin, xmin, ymax, xmax] = bbox;
+    const stepY = Math.min(22, Math.max(6, Math.round((ymax - ymin) * 0.08)));
+    const stepX = Math.min(20, Math.max(6, Math.round((xmax - xmin) * 0.07)));
+    if ((ymax - ymin) - stepY * 2 < 65 || (xmax - xmin) - stepX * 2 < 65) {
+      this.showToast('Vùng cắt đã đạt kích thước tối thiểu; bấm "✂️ Chỉnh khung" để cắt chính xác từng cạnh.', 'warning');
+      return;
+    }
+
+    const shrunk = [
+      Math.round(ymin + stepY),
+      Math.round(xmin + stepX),
+      Math.round(ymax - stepY),
+      Math.round(xmax - stepX)
+    ];
+    fig.dataset.bbox = JSON.stringify(shrunk);
+    fig.dataset.manualCrop = '1';
+    fig.dataset.inPlaceVi = '0';
+    const currentRot = parseInt(fig.dataset.rotate || '0', 10) || 0;
+    this.refreshCroppedFigureImage(fig, pageNum, shrunk, currentRot, { skipTrim: true });
+    this.persistFigureCropToChunkCache(fig);
+    this.showToast('⊟ Đã thu gọn vùng cắt hình vào trong!', 'info');
+  }
+
+  persistFigureCropToChunkCache(fig) {
+    try {
+      const chunkBlock = fig?.closest('.book-chunk-block');
+      const sourceSection = fig?.closest('section.source-page[data-source-page]');
+      if (!chunkBlock || !sourceSection) return;
+      const chunkId = parseInt((chunkBlock.id || '').replace('chunk-block-', ''), 10);
+      const chunk = this.chunks.find(c => c.id === chunkId);
+      const pageNum = parseInt(sourceSection.getAttribute('data-source-page') || '', 10);
+      if (!chunk || !Number.isInteger(pageNum)) return;
+
+      const figsInDom = [...sourceSection.querySelectorAll('figure.paper-figure, figure.figure-wrapper')];
+      const figIdx = figsInDom.indexOf(fig);
+      if (figIdx < 0) return;
+
+      const pageRes = (chunk.pageResults || []).find(pr => pr.pageNum === pageNum);
+      if (pageRes && pageRes.html) {
+        const tmpl = document.createElement('template');
+        tmpl.innerHTML = pageRes.html;
+        const storedFigs = [...tmpl.content.querySelectorAll('figure.paper-figure, figure.figure-wrapper')];
+        if (storedFigs[figIdx]) {
+          if (fig.dataset.bbox) storedFigs[figIdx].setAttribute('data-bbox', fig.dataset.bbox);
+          if (fig.dataset.rotate) storedFigs[figIdx].setAttribute('data-rotate', fig.dataset.rotate);
+          if (fig.dataset.manualCrop) storedFigs[figIdx].setAttribute('data-manual-crop', fig.dataset.manualCrop);
+          pageRes.html = tmpl.innerHTML.trim();
+          chunk.translatedHtml = this.renderBatchPageSections(chunk.pageResults);
+          const cacheKey = this.getDocCacheKey();
+          if (cacheKey) {
+            const raw = localStorage.getItem(cacheKey);
+            const cachedMap = raw ? JSON.parse(raw) : {};
+            cachedMap[pageNum] = { pageNum, html: pageRes.html, qa: pageRes.qa, savedAt: Date.now() };
+            localStorage.setItem(cacheKey, JSON.stringify(cachedMap));
+          }
+          this.saveCurrentDocToLibrary();
+        }
+      }
+    } catch (e) {
+      // Non-fatal persistence safeguard
+    }
+  }
+
+  async openFigureCropEditor(fig, pageNum) {
+    if (!this.figureCropModal || !this.figureCropPageCanvas || !this.figureCropBox || !fig) return;
+    let bbox = [100, 100, 500, 900];
+    try {
+      const parsed = JSON.parse(fig.dataset.bbox || 'null');
+      if (Array.isArray(parsed) && parsed.length === 4) bbox = [...parsed];
+    } catch (e) {}
+
+    if (this.figureCropModalTitle) {
+      this.figureCropModalTitle.textContent = `✂️ Căn chỉnh vùng cắt Hình (Trang PDF ${pageNum})`;
+    }
+    this.activeCropEdit = { fig, pageNum, bbox: [...bbox] };
+    this.figureCropModal.style.display = 'flex';
+
+    const pageCanvas = await this.getHighResPageCanvas(pageNum, 2.0);
+    if (!pageCanvas || !this.activeCropEdit) {
+      this.showToast('Vui lòng nạp file PDF gốc để căn chỉnh lại vùng cắt!', 'warning');
+      this.closeFigureCropModal();
+      return;
+    }
+
+    const maxDisplayW = Math.min(760, window.innerWidth * 0.84);
+    const scale = Math.min(1, maxDisplayW / pageCanvas.width);
+    const dispW = Math.round(pageCanvas.width * scale);
+    const dispH = Math.round(pageCanvas.height * scale);
+
+    const targetCanvas = this.figureCropPageCanvas;
+    targetCanvas.width = pageCanvas.width;
+    targetCanvas.height = pageCanvas.height;
+    targetCanvas.style.width = `${dispW}px`;
+    targetCanvas.style.height = `${dispH}px`;
+    const ctx = targetCanvas.getContext('2d');
+    ctx.drawImage(pageCanvas, 0, 0);
+
+    this.renderCropBoxOverlay();
+  }
+
+  renderCropBoxOverlay() {
+    if (!this.activeCropEdit || !this.figureCropBox) return;
+    const [ymin, xmin, ymax, xmax] = this.activeCropEdit.bbox;
+    this.figureCropBox.style.top = `${(ymin / 10).toFixed(2)}%`;
+    this.figureCropBox.style.left = `${(xmin / 10).toFixed(2)}%`;
+    this.figureCropBox.style.height = `${Math.max(3, (ymax - ymin) / 10).toFixed(2)}%`;
+    this.figureCropBox.style.width = `${Math.max(3, (xmax - xmin) / 10).toFixed(2)}%`;
+  }
+
+  closeFigureCropModal() {
+    if (this.figureCropModal) {
+      this.figureCropModal.style.display = 'none';
+    }
+    this.activeCropEdit = null;
+  }
+
+  bindFigureCropModalEvents() {
+    if (this.closeFigureCropModalBtn) {
+      this.closeFigureCropModalBtn.addEventListener('click', () => this.closeFigureCropModal());
+    }
+    if (this.figureCropModal) {
+      this.figureCropModal.addEventListener('click', (e) => {
+        if (e.target === this.figureCropModal) this.closeFigureCropModal();
+      });
+    }
+    if (this.cropModalShrinkBtn) {
+      this.cropModalShrinkBtn.addEventListener('click', () => {
+        if (!this.activeCropEdit) return;
+        const [y0, x0, y1, x1] = this.activeCropEdit.bbox;
+        if (y1 - y0 < 80 || x1 - x0 < 80) return;
+        this.activeCropEdit.bbox = [Math.round(y0 + 14), Math.round(x0 + 14), Math.round(y1 - 14), Math.round(x1 - 14)];
+        this.renderCropBoxOverlay();
+      });
+    }
+    if (this.cropModalExpandBtn) {
+      this.cropModalExpandBtn.addEventListener('click', () => {
+        if (!this.activeCropEdit) return;
+        const [y0, x0, y1, x1] = this.activeCropEdit.bbox;
+        this.activeCropEdit.bbox = [
+          Math.max(0, Math.round(y0 - 16)),
+          Math.max(0, Math.round(x0 - 16)),
+          Math.min(1000, Math.round(y1 + 16)),
+          Math.min(1000, Math.round(x1 + 16))
+        ];
+        this.renderCropBoxOverlay();
+      });
+    }
+    if (this.cropModalAutoFitBtn) {
+      this.cropModalAutoFitBtn.addEventListener('click', () => {
+        if (!this.activeCropEdit) return;
+        const { pageNum, bbox } = this.activeCropEdit;
+        const refined = this.resolveFigureCropAndRotation(pageNum, bbox, 0);
+        this.activeCropEdit.bbox = [...refined.bbox];
+        this.renderCropBoxOverlay();
+      });
+    }
+    if (this.cropModalApplyBtn) {
+      this.cropModalApplyBtn.addEventListener('click', () => {
+        if (!this.activeCropEdit) return;
+        const { fig, pageNum, bbox } = this.activeCropEdit;
+        const rounded = bbox.map(v => Math.max(0, Math.min(1000, Math.round(v))));
+        fig.dataset.bbox = JSON.stringify(rounded);
+        fig.dataset.manualCrop = '1';
+        fig.dataset.inPlaceVi = '0';
+        const rot = parseInt(fig.dataset.rotate || '0', 10) || 0;
+        this.refreshCroppedFigureImage(fig, pageNum, rounded, rot, { skipTrim: true });
+        this.persistFigureCropToChunkCache(fig);
+        this.closeFigureCropModal();
+        this.showToast('✂️ Đã cập nhật chính xác vùng cắt hình!', 'success');
+      });
+    }
+
+    if (this.figureCropBox && this.figureCropStage) {
+      let dragState = null;
+      const getPt = (e) => {
+        const rect = this.figureCropStage.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          xNorm: Math.max(0, Math.min(1000, ((clientX - rect.left) / Math.max(1, rect.width)) * 1000)),
+          yNorm: Math.max(0, Math.min(1000, ((clientY - rect.top) / Math.max(1, rect.height)) * 1000))
+        };
+      };
+      const onDown = (e) => {
+        if (!this.activeCropEdit) return;
+        e.preventDefault();
+        const handle = e.target.closest('.crop-handle')?.dataset?.handle || 'move';
+        const pt = getPt(e);
+        dragState = { handle, startPt: pt, startBbox: [...this.activeCropEdit.bbox] };
+      };
+      const onMove = (e) => {
+        if (!dragState || !this.activeCropEdit) return;
+        const pt = getPt(e);
+        const dx = pt.xNorm - dragState.startPt.xNorm;
+        const dy = pt.yNorm - dragState.startPt.yNorm;
+        let [y0, x0, y1, x1] = dragState.startBbox;
+        const minSpan = 40;
+        if (dragState.handle === 'move') {
+          const w = x1 - x0;
+          const h = y1 - y0;
+          x0 = Math.max(0, Math.min(1000 - w, x0 + dx));
+          y0 = Math.max(0, Math.min(1000 - h, y0 + dy));
+          x1 = x0 + w;
+          y1 = y0 + h;
+        } else {
+          if (dragState.handle.includes('n')) y0 = Math.max(0, Math.min(y1 - minSpan, y0 + dy));
+          if (dragState.handle.includes('s')) y1 = Math.min(1000, Math.max(y0 + minSpan, y1 + dy));
+          if (dragState.handle.includes('w')) x0 = Math.max(0, Math.min(x1 - minSpan, x0 + dx));
+          if (dragState.handle.includes('e')) x1 = Math.min(1000, Math.max(x0 + minSpan, x1 + dx));
+        }
+        this.activeCropEdit.bbox = [y0, x0, y1, x1];
+        this.renderCropBoxOverlay();
+      };
+      const onUp = () => { dragState = null; };
+      this.figureCropBox.addEventListener('mousedown', onDown);
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+      this.figureCropBox.addEventListener('touchstart', onDown, { passive: false });
+      document.addEventListener('touchmove', onMove, { passive: false });
+      document.addEventListener('touchend', onUp);
+    }
+  }
+
+  async toggleFigureCanvasTranslation(fig, pageNum, btnEl) {
+    if (!fig) return;
+    let bbox = null;
+    try {
+      const parsed = JSON.parse(fig.dataset.bbox || 'null');
+      if (Array.isArray(parsed) && parsed.length === 4) bbox = parsed;
+    } catch (e) {}
+    if (!bbox) return;
+
+    const currentRot = parseInt(fig.dataset.rotate || '0', 10) || 0;
+    const isCurrentlyVi = fig.dataset.inPlaceVi === '1';
+    if (isCurrentlyVi) {
+      fig.dataset.inPlaceVi = '0';
+      if (btnEl) {
+        btnEl.classList.remove('active');
+        btnEl.innerHTML = '<span>🔤 Việt hóa chữ trên hình</span>';
+      }
+      this.refreshCroppedFigureImage(fig, pageNum, bbox, currentRot, { skipTrim: fig.dataset.manualCrop === '1' });
+      return;
+    }
+
+    const profile = this.getSourcePageProfile(pageNum);
+    const itemsInside = (profile?.textItems || []).filter(item => {
+      const [iy0, ix0, iy1, ix1] = item.bbox || [];
+      const cx = (ix0 + ix1) / 2;
+      const cy = (iy0 + iy1) / 2;
+      return /[A-Za-z]{2}/.test(item.text || '') && cx >= bbox[1] && cx <= bbox[3] && cy >= bbox[0] && cy <= bbox[2];
+    });
+    if (itemsInside.length === 0) {
+      this.showToast('Hình này là ảnh bitmap phẳng (không chứa lớp chữ PDF chọn được); xem Sơ đồ Việt hóa hoặc Bảng dịch bên dưới.', 'info');
+      return;
+    }
+
+    // Build source->target translation lookup map from figure translation table & inline labels
+    const labelMap = new Map();
+    fig.querySelectorAll('.figure-translation-table tbody tr').forEach(tr => {
+      const src = (tr.querySelector('.fig-src-cell')?.textContent || '').trim();
+      const vi = (tr.querySelector('.fig-vi-cell')?.textContent || '').trim();
+      if (src && vi) labelMap.set(src.toLowerCase(), vi);
+    });
+    const inlineSpan = fig.querySelector('.fig-labels-inline');
+    if (inlineSpan) {
+      (inlineSpan.textContent || '').split(/;\s*/).forEach(pair => {
+        const parts = pair.split(/\s*[→=:]\s*/);
+        if (parts.length >= 2) {
+          const s = parts[0].replace(/^[^A-Za-z0-9]+/, '').trim();
+          const v = parts.slice(1).join(': ').trim();
+          if (s && v) labelMap.set(s.toLowerCase(), v);
+        }
+      });
+    }
+    if (labelMap.size === 0) {
+      this.showToast('Hình chưa có bảng dịch thành phần để phủ nhãn Việt hóa.', 'warning');
+      return;
+    }
+
+    const highResCanvas = await this.getHighResPageCanvas(pageNum, 3.0);
+    if (!highResCanvas) return;
+
+    // Group horizontally adjacent PDF text items on the same line inside bbox before rendering
+    const pad = 3;
+    const safeXMin = Math.max(0, bbox[1] - pad);
+    const safeYMin = Math.max(0, bbox[0] - pad);
+    const safeXMax = Math.min(1000, bbox[3] + pad);
+    const safeYMax = Math.min(1000, bbox[2] + pad);
+    const cropX = Math.max(0, Math.floor((safeXMin / 1000) * highResCanvas.width));
+    const cropY = Math.max(0, Math.floor((safeYMin / 1000) * highResCanvas.height));
+    const cropW = Math.max(1, Math.min(highResCanvas.width - cropX, Math.ceil(((safeXMax - safeXMin) / 1000) * highResCanvas.width)));
+    const cropH = Math.max(1, Math.min(highResCanvas.height - cropY, Math.ceil(((safeYMax - safeYMin) / 1000) * highResCanvas.height)));
+
+    const workCanvas = document.createElement('canvas');
+    workCanvas.width = cropW;
+    workCanvas.height = cropH;
+    const wCtx = workCanvas.getContext('2d');
+    wCtx.drawImage(highResCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+    // Group items by same line Y
+    const sorted = [...itemsInside].sort((a, b) => a.bbox[0] - b.bbox[0] || a.bbox[1] - b.bbox[1]);
+    const grouped = [];
+    sorted.forEach(it => {
+      const last = grouped[grouped.length - 1];
+      if (last && Math.abs((last.bbox[0] + last.bbox[2]) / 2 - (it.bbox[0] + it.bbox[2]) / 2) <= 7 && it.bbox[1] - last.bbox[3] <= 24) {
+        last.text = `${last.text} ${it.text}`.replace(/\s+/g, ' ').trim();
+        last.bbox = [Math.min(last.bbox[0], it.bbox[0]), Math.min(last.bbox[1], it.bbox[1]), Math.max(last.bbox[2], it.bbox[2]), Math.max(last.bbox[3], it.bbox[3])];
+      } else {
+        grouped.push({ text: it.text.trim(), bbox: [...it.bbox] });
+      }
+    });
+
+    let replacedCount = 0;
+    grouped.forEach(item => {
+      const key = item.text.toLowerCase();
+      let translated = labelMap.get(key);
+      if (!translated) {
+        for (const [k, v] of labelMap.entries()) {
+          if (k.length >= 3 && (key === k || (key.includes(k) && key.length <= k.length * 1.6) || (k.includes(key) && k.length <= key.length * 1.6))) {
+            translated = v;
+            break;
+          }
+        }
+      }
+      if (!translated) return;
+
+      const lx = ((item.bbox[1] / 1000) * highResCanvas.width) - cropX - 2;
+      const ly = ((item.bbox[0] / 1000) * highResCanvas.height) - cropY - 1;
+      const lw = Math.max(12, ((item.bbox[3] - item.bbox[1]) / 1000) * highResCanvas.width + 4);
+      const lh = Math.max(10, ((item.bbox[2] - item.bbox[0]) / 1000) * highResCanvas.height + 2);
+
+      // Sample pixel brightness just above left corner to match solid box fill cleanly
+      const sx = Math.max(0, Math.min(cropW - 1, Math.round(lx + lw / 2)));
+      const sy = Math.max(0, Math.min(cropH - 1, Math.round(Math.max(0, ly - 3))));
+      const px = wCtx.getImageData(sx, sy, 1, 1).data;
+      const isLightBg = (px[0] + px[1] + px[2]) / 3 > 130;
+      wCtx.fillStyle = isLightBg ? `rgb(${px[0]},${px[1]},${px[2]})` : '#ffffff';
+      wCtx.fillRect(lx, ly, lw, lh);
+
+      let fontPx = Math.max(9, Math.min(28, Math.round(lh * 0.78)));
+      wCtx.font = `600 ${fontPx}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+      while (fontPx > 8 && wCtx.measureText(translated).width > lw * 1.08) {
+        fontPx -= 1;
+        wCtx.font = `600 ${fontPx}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+      }
+      wCtx.fillStyle = '#0f172a';
+      wCtx.textBaseline = 'middle';
+      wCtx.textAlign = 'center';
+      wCtx.fillText(translated, lx + lw / 2, ly + lh / 2, lw + 6);
+      replacedCount++;
+    });
+
+    if (replacedCount === 0) {
+      this.showToast('Không khớp trực tiếp được cụm chữ PDF với bảng dịch hình này.', 'warning');
+      return;
+    }
+
+    fig.dataset.inPlaceVi = '1';
+    if (btnEl) {
+      btnEl.classList.add('active');
+      btnEl.innerHTML = `<span>📷 Hiện chữ gốc (${replacedCount} nhãn)</span>`;
+    }
+    const url = workCanvas.toDataURL('image/png');
+    const imgEl = fig.querySelector('img.original-cropped-figure');
+    if (imgEl) imgEl.src = url;
+    if (this.activeLightboxFigure === fig && this.figureLightboxImg) {
+      this.figureLightboxImg.src = url;
+    }
+    this.showToast(`🔤 Đã Việt hóa ${replacedCount} nhãn trực tiếp trên hình!`, 'success');
+  }
+
+  refreshCroppedFigureImage(fig, pageNum, bbox, rotationDeg, options = {}) {
     const imgEl = fig.querySelector('img.original-cropped-figure');
     const pageWrapper = document.getElementById(`pdf-page-${pageNum}`);
     const previewCanvas = pageWrapper ? pageWrapper.querySelector('canvas') : null;
+    const cropOpts = {
+      skipTrim: options.skipTrim ?? (fig.dataset.manualCrop === '1')
+    };
 
     if (previewCanvas && imgEl) {
-      const quickUrl = this.cropBboxFromCanvas(previewCanvas, bbox, rotationDeg);
+      const quickUrl = this.cropBboxFromCanvas(previewCanvas, bbox, rotationDeg, cropOpts);
       imgEl.src = quickUrl;
       if (this.activeLightboxFigure === fig && this.figureLightboxImg) {
         this.figureLightboxImg.src = quickUrl;
@@ -6819,7 +7625,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
 
     this.getHighResPageCanvas(pageNum, 3.0).then(highResCanvas => {
       if (highResCanvas && imgEl && imgEl.isConnected) {
-        const hiUrl = this.cropBboxFromCanvas(highResCanvas, bbox, rotationDeg);
+        const hiUrl = this.cropBboxFromCanvas(highResCanvas, bbox, rotationDeg, cropOpts);
         imgEl.src = hiUrl;
         if (this.activeLightboxFigure === fig && this.figureLightboxImg) {
           this.figureLightboxImg.src = hiUrl;
@@ -6900,22 +7706,22 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       let slot = fig.querySelector('.figure-image-slot') || fig.querySelector('.figure-image-container');
 
       // If figure has a translated diagram, attach a toggle bar and a companion original image slot
-      if (diagram && !slot && !fig.querySelector('.figure-view-bar')) {
+      if (diagram && !fig.querySelector('.figure-view-bar')) {
+        if (!slot) {
+          slot = document.createElement('div');
+          slot.className = 'figure-image-slot';
+          fig.insertBefore(slot, diagram.nextSibling);
+        }
+        slot.style.display = 'none';
         const viewBar = document.createElement('div');
         viewBar.className = 'figure-view-bar';
         viewBar.innerHTML = `
           <div class="figure-tabs">
-            <button class="fig-tab-btn active" type="button" data-view="translated">✨ Sơ đồ đã dịch</button>
-            <button class="fig-tab-btn" type="button" data-view="original">📷 Hình gốc đối chiếu (Trang ${pageNum})</button>
+            <button class="fig-tab-btn active" type="button" data-view="translated">✨ Sơ đồ Việt hóa</button>
+            <button class="fig-tab-btn" type="button" data-view="original">📷 Hình gốc (Trang ${pageNum})</button>
           </div>
         `;
         fig.insertBefore(viewBar, diagram);
-
-        const imgContainer = document.createElement('div');
-        imgContainer.className = 'figure-image-slot';
-        imgContainer.style.display = 'none';
-        fig.insertBefore(imgContainer, diagram.nextSibling);
-        slot = imgContainer;
 
         const tabBtns = viewBar.querySelectorAll('.fig-tab-btn');
         tabBtns.forEach(btn => {
@@ -6925,10 +7731,10 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
             btn.classList.add('active');
             if (btn.dataset.view === 'translated') {
               diagram.style.display = 'flex';
-              imgContainer.style.display = 'none';
+              slot.style.display = 'none';
             } else {
               diagram.style.display = 'none';
-              imgContainer.style.display = 'flex';
+              slot.style.display = 'flex';
             }
           });
         });
@@ -6967,38 +7773,59 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
           return;
         }
 
-        // Automatically refine crop bbox (strip adjacent horizontal text columns) and detect 90°/270° rotated sideways figures/tables
+        // Automatically refine crop bbox (respecting manual overrides) and detect 90°/270° rotated sideways figures/tables
         const explicitRotate = parseInt(fig.dataset.rotate || '0', 10) || 0;
-        const refined = this.resolveFigureCropAndRotation(pageNum, bbox, explicitRotate);
-        bbox = refined.bbox;
-        const rotationDeg = refined.rotation || 0;
-        fig.dataset.bbox = JSON.stringify(bbox);
-        fig.dataset.rotate = String(rotationDeg);
+        let rotationDeg = explicitRotate || 0;
+        let autoRotated = false;
+        if (fig.dataset.manualCrop !== '1') {
+          const refined = this.resolveFigureCropAndRotation(pageNum, bbox, explicitRotate);
+          bbox = refined.bbox;
+          rotationDeg = refined.rotation || 0;
+          autoRotated = Boolean(refined.autoRotated);
+          fig.dataset.bbox = JSON.stringify(bbox);
+          fig.dataset.rotate = String(rotationDeg);
+        }
 
-        const initialDataUrl = previewCanvas ? this.cropBboxFromCanvas(previewCanvas, bbox, rotationDeg) : '';
+        const profile = this.getSourcePageProfile(pageNum);
+        const hasSelectableTextLabels = (profile?.textItems || []).filter(item => {
+          const [iy0, ix0, iy1, ix1] = item.bbox || [];
+          const cx = (ix0 + ix1) / 2;
+          const cy = (iy0 + iy1) / 2;
+          return /[A-Za-z]{2}/.test(item.text || '') && cx >= bbox[1] && cx <= bbox[3] && cy >= bbox[0] && cy <= bbox[2];
+        }).length >= 2 && Boolean(fig.querySelector('.figure-translation-table tbody tr, .fig-labels-inline'));
+
+        const skipTrim = fig.dataset.manualCrop === '1';
+        const initialDataUrl = previewCanvas ? this.cropBboxFromCanvas(previewCanvas, bbox, rotationDeg, { skipTrim }) : '';
         slot.innerHTML = `
           <div class="cropped-figure-wrapper">
             <div class="cropped-figure-stage">
               <img src="${initialDataUrl}" class="original-cropped-figure" alt="Hình gốc nét cao từ trang ${pageNum}" title="Bấm vào hình để phóng to độ phân giải cao (3x)" />
             </div>
             <div class="figure-action-bar">
-              ${refined.autoRotated ? '<span class="figure-auto-rotated-badge" title="Đã tự động lấy trọn vẹn toàn bộ cột của bảng/hình dọc và xoay ngang 90°">✨ Đã tự lấy đủ hình & xoay ngang 90°</span>' : ''}
+              ${autoRotated ? '<span class="figure-auto-rotated-badge" title="Đã tự động lấy trọn vẹn toàn bộ cột của bảng/hình dọc và xoay ngang 90°">✨ Đã tự lấy đủ hình & xoay ngang 90°</span>' : ''}
+              ${hasSelectableTextLabels ? '<button class="figure-rotate-btn figure-translate-btn" type="button" title="Phủ bản dịch tiếng Việt trực tiếp lên nhãn chữ PDF bên trong hình"><span>🔤 Việt hóa chữ trên hình</span></button>' : ''}
+              <button class="figure-rotate-btn figure-shrink-crop-btn" type="button" title="Thu gọn vùng cắt vào trong nếu hình bị dính viền hoặc header thừa">
+                <span>⊟ Thu gọn</span>
+              </button>
+              <button class="figure-rotate-btn figure-expand-crop-btn" type="button" title="Mở rộng vùng cắt ra ngoài nếu hình bị sát lề">
+                <span>⊞ Mở rộng</span>
+              </button>
+              <button class="figure-rotate-btn figure-edit-crop-btn" type="button" title="Kéo chọn chính xác 4 cạnh vùng cắt trên trang PDF gốc">
+                <span>✂️ Chỉnh khung</span>
+              </button>
               <button class="figure-rotate-btn figure-rotate-left-btn" type="button" title="Xoay hình ngược chiều kim đồng hồ 90°">
-                <span>↺ Xoay trái 90°</span>
+                <span>↺</span>
               </button>
               <button class="figure-rotate-btn figure-rotate-right-btn" type="button" title="Xoay hình thuận chiều kim đồng hồ 90°">
-                <span>↻ Xoay phải 90°</span>
-              </button>
-              <button class="figure-rotate-btn figure-expand-crop-btn" type="button" title="Mở rộng thêm vùng cắt xung quanh hình nếu hình bị sát lề">
-                <span>📐 Mở rộng cắt</span>
+                <span>↻</span>
               </button>
               <button class="figure-lightbox-btn" type="button" title="Phóng to hình nét cao kèm bảng dịch thành phần">
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                <span>Phóng to Hình & Bảng dịch</span>
+                <span>Phóng to</span>
               </button>
               <button class="figure-zoom-btn" type="button" title="Cuộn sang vị trí hình trên PDF gốc">
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <span>Đối chiếu Trang ${pageNum}</span>
+                <span>Trang ${pageNum}</span>
               </button>
             </div>
           </div>
@@ -7007,9 +7834,9 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         const imgEl = slot.querySelector('img.original-cropped-figure');
         // Upgrade image to ultra-crisp 3.0x High-DPI offscreen render asynchronously so it is never grainy ("không bị sạn")
         this.getHighResPageCanvas(pageNum, 3.0).then(highResCanvas => {
-          if (highResCanvas && imgEl && imgEl.isConnected) {
+          if (highResCanvas && imgEl && imgEl.isConnected && fig.dataset.inPlaceVi !== '1') {
             const currentRot = parseInt(fig.dataset.rotate || String(rotationDeg), 10) || 0;
-            imgEl.src = this.cropBboxFromCanvas(highResCanvas, bbox, currentRot);
+            imgEl.src = this.cropBboxFromCanvas(highResCanvas, bbox, currentRot, { skipTrim });
           }
         });
 
@@ -7018,6 +7845,42 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
             e.preventDefault();
             e.stopPropagation();
             this.openFigureLightbox(fig, pageNum);
+          });
+        }
+
+        const translateOverlayBtn = slot.querySelector('.figure-translate-btn');
+        if (translateOverlayBtn) {
+          translateOverlayBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.toggleFigureCanvasTranslation(fig, pageNum, translateOverlayBtn);
+          });
+        }
+
+        const shrinkCropBtn = slot.querySelector('.figure-shrink-crop-btn');
+        if (shrinkCropBtn) {
+          shrinkCropBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.shrinkFigureCrop(fig, pageNum);
+          });
+        }
+
+        const expandCropBtn = slot.querySelector('.figure-expand-crop-btn');
+        if (expandCropBtn) {
+          expandCropBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.expandFigureCrop(fig, pageNum);
+          });
+        }
+
+        const editCropBtn = slot.querySelector('.figure-edit-crop-btn');
+        if (editCropBtn) {
+          editCropBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.openFigureCropEditor(fig, pageNum);
           });
         }
 
@@ -7036,15 +7899,6 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
             e.preventDefault();
             e.stopPropagation();
             this.rotateFigureBy(fig, pageNum, 90);
-          });
-        }
-
-        const expandCropBtn = slot.querySelector('.figure-expand-crop-btn');
-        if (expandCropBtn) {
-          expandCropBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.expandFigureCrop(fig, pageNum);
           });
         }
 
@@ -7832,7 +8686,15 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         sectionEl.className = 'book-section';
         sectionEl.id = `page-section-${c.startPage}`;
         sectionEl.innerHTML = htmlToExport;
-        sectionEl.querySelectorAll('.source-page-toolbar, .figure-action-bar, .chunk-retry-btn').forEach(el => el.remove());
+        sectionEl.querySelectorAll('.source-page-toolbar, .figure-action-bar, .figure-view-bar, .chunk-retry-btn').forEach(el => el.remove());
+        sectionEl.querySelectorAll('figure').forEach(fig => {
+          const diag = fig.querySelector('.translated-diagram');
+          const slotEl = fig.querySelector('.figure-image-slot');
+          if (diag && slotEl) {
+            if (slotEl.style.display === 'none') slotEl.remove();
+            else if (diag.style.display === 'none') diag.remove();
+          }
+        });
         fullExportContainer.appendChild(sectionEl);
       }
     });
@@ -8102,6 +8964,30 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     .fig-comp-cell { width: 22%; font-weight: 600; }
     .fig-src-cell { width: 32%; font-family: monospace; }
     .fig-vi-cell { width: 46%; font-weight: 500; }
+    .translated-diagram { background: #f8fafc; border: 1px solid var(--rs-border); border-radius: 8px; padding: 0.9rem 1rem; margin: 0.6rem 0; display: flex; flex-direction: column; gap: 0.65rem; }
+    .diagram-tier { display: flex; flex-direction: column; gap: 0.45rem; width: 100%; }
+    .diagram-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.55rem; width: 100%; align-items: stretch; }
+    .diagram-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .diagram-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .diagram-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .diagram-grid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .diagram-card { background: #ffffff; border: 1.5px solid #94a3b8; border-radius: 7px; padding: 0.55rem 0.68rem; font-size: ${Math.max(11, Math.round(exportFontSize * 0.78))}px; line-height: 1.38; color: var(--rs-text); display: flex; flex-direction: column; gap: 0.3rem; }
+    .diagram-card.accent-blue { border-color: #3b82f6; background: #eff6ff; }
+    .diagram-card.accent-emerald { border-color: #10b981; background: #ecfdf5; }
+    .diagram-card.accent-indigo { border-color: #6366f1; background: #eef2ff; }
+    .diagram-card.accent-amber { border-color: #f59e0b; background: #fffbeb; }
+    .diagram-card.accent-rose { border-color: #ef4444; background: #fef2f2; }
+    .diagram-card.accent-slate { border-color: #475569; background: #f1f5f9; }
+    .diagram-card-title { font-family: ${headingCss}; font-weight: 700; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; color: var(--rs-heading); border-bottom: 1px solid rgba(148,163,184,0.35); padding-bottom: 0.22rem; }
+    .diagram-card ul { margin: 0.1rem 0 0; padding-left: 1rem; }
+    .diagram-card li { font-size: inherit; line-height: 1.35; margin-bottom: 0.15rem; }
+    .diagram-connector { text-align: center; font-size: ${Math.max(11, Math.round(exportFontSize * 0.76))}px; font-weight: 600; color: var(--rs-muted); padding: 2px 0; }
+    .diagram-branch-note { font-size: ${Math.max(11, Math.round(exportFontSize * 0.76))}px; font-style: italic; color: var(--rs-muted); border-left: 3px solid var(--rs-accent); padding: 0.35rem 0.6rem; background: rgba(148,163,184,0.1); border-radius: 4px; }
+    .diagram-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .diagram-box { background: #fff; border: 1.5px solid var(--rs-accent); border-radius: 6px; padding: 4px 10px; font-size: ${Math.max(11, Math.round(exportFontSize * 0.8))}px; font-weight: 600; }
+    .diagram-arrow { font-size: ${Math.max(11, Math.round(exportFontSize * 0.8))}px; font-weight: 600; color: var(--rs-muted); }
+    .fig-labels-inline { display: block; margin-top: 0.4rem; padding-top: 0.35rem; border-top: 1px dashed var(--rs-border); font-style: italic; font-size: ${Math.max(11, Math.round(exportFontSize * 0.8))}px; color: var(--rs-muted); }
+    @media screen and (max-width: 760px) { .diagram-grid.cols-4, .diagram-grid.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .references-section, .references-list, .references-list li, .reference-entries, .reference-entry { font-size: ${Math.max(11, Math.round(exportFontSize * 0.78))}px; line-height: 1.35; }
     .reference-entries { column-count: 1; }
     .reference-entry { position: relative; padding-left: 2.35rem; margin: 0 0 0.42rem; page-break-inside: avoid; overflow-wrap: anywhere; }
@@ -8122,7 +9008,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         @bottom-right { content: ""; }
       }
       body { max-width: none !important; margin: 0; padding: 0; background: #fff !important; color: ${exportBodyColor} !important; font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; line-height: 1.44; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .rs-toolbar, .rs-lightbox, .citation-return-pill { display: none !important; }
+      .rs-toolbar, .rs-lightbox, .citation-return-pill, .figure-view-bar { display: none !important; }
       .source-page { margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; break-inside: auto; page-break-inside: auto; }
       p, li { font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; color: ${exportBodyColor}; }
       h1 { font-size: ${+(this.h1Size * 0.72).toFixed(2)}pt; color: ${exportHeadingColor}; break-after: avoid; page-break-after: avoid; }
@@ -8143,14 +9029,21 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       .keywords-bar { margin-top: 0.3cm; padding: 0.2cm 0; border-top: 0.5pt solid #e2e8f0; font-size: ${+(exportFontSize * 0.72 * 0.84).toFixed(2)}pt; }
       .sidebar-abstract-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr); gap: 0.9rem; margin: 0.45rem 0 0.75rem; }
       .multi-column-flow.cols-2 { column-count: 2; column-gap: 1.25rem; column-fill: balance; margin: 0.45rem 0; }
+      .multi-column-flow .span-all { column-span: all; }
       .layout-2col, .book-columns-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; width: 100%; margin: 0.45rem 0; }
       .table-scroll { overflow: visible; margin: 0.45rem 0; }
       .table-scroll table, table, th, td, .figure-translation-table, .figure-translation-table th, .figure-translation-table td { width: 100%; min-width: 0; font-size: ${+(exportFontSize * 0.72 * 0.82).toFixed(2)}pt; line-height: 1.32; }
       caption.table-caption { font-size: ${+(exportFontSize * 0.72 * 0.88).toFixed(2)}pt; padding: 0 0 4pt 0; color: ${exportHeadingColor}; }
-      .paper-figure { break-inside: auto; page-break-inside: auto; margin: 0.55rem 0; padding: 0.4rem 0; }
+      .paper-figure { break-inside: auto; page-break-inside: auto; margin: 0.55rem 0; padding: 0.4rem 0; border: 0; box-shadow: none; background: transparent; }
       .figure-image-slot { break-inside: avoid; page-break-inside: avoid; }
       .original-cropped-figure { width: 100%; max-height: 11.5cm; object-fit: contain; }
       .figure-translation-table th, .figure-translation-table td { padding: 4pt 6pt; }
+      .translated-diagram { padding: 0.45rem 0.55rem; margin: 0.25rem 0; gap: 0.35rem; break-inside: auto; page-break-inside: auto; }
+      .diagram-grid { gap: 0.3rem; }
+      .diagram-card { padding: 0.35rem 0.45rem; font-size: 7.4pt; line-height: 1.28; break-inside: avoid; page-break-inside: avoid; }
+      .diagram-card-title { font-size: 7.8pt; }
+      .diagram-card li { font-size: 7.1pt; line-height: 1.26; }
+      .diagram-connector, .diagram-branch-note { font-size: 7.3pt; }
       table { break-inside: auto; }
       tr { break-inside: avoid; }
       .page-footnotes, .page-footnotes p { font-size: ${+(exportFontSize * 0.72 * 0.78).toFixed(2)}pt; line-height: 1.3; }
