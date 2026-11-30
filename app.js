@@ -122,13 +122,140 @@ const VALID_GEMINI_MODELS = new Set([
   'gemini-2.5-pro'
 ]);
 
+const TARGET_LANGUAGES = Object.freeze({
+  vi: {
+    code: 'vi',
+    name: 'Tiếng Việt',
+    nativeName: 'Tiếng Việt',
+    paneTitle: 'Bản dịch Tiếng Việt',
+    abstractLabel: 'Tóm tắt',
+    referencesLabel: 'Tài liệu tham khảo',
+    figurePrefix: 'Hình',
+    tablePrefix: 'Bảng',
+    figLabelsPrefix: 'Nhãn trên hình:',
+    explainTag: 'hiểu đơn giản'
+  },
+  en: {
+    code: 'en',
+    name: 'Tiếng Anh (Academic English)',
+    nativeName: 'English',
+    paneTitle: 'Translated Document (English)',
+    abstractLabel: 'Abstract',
+    referencesLabel: 'References',
+    figurePrefix: 'Figure',
+    tablePrefix: 'Table',
+    figLabelsPrefix: 'Figure labels:',
+    explainTag: 'in simple terms'
+  },
+  'zh-CN': {
+    code: 'zh-CN',
+    name: 'Tiếng Trung Giản thể (简体中文)',
+    nativeName: '简体中文',
+    paneTitle: 'Bản dịch Tiếng Trung (简体中文)',
+    abstractLabel: '摘要',
+    referencesLabel: '参考文献',
+    figurePrefix: '图',
+    tablePrefix: '表',
+    figLabelsPrefix: '图中标签：',
+    explainTag: '通俗理解'
+  },
+  'zh-TW': {
+    code: 'zh-TW',
+    name: 'Tiếng Trung Phồn thể (繁體中文)',
+    nativeName: '繁體中文',
+    paneTitle: 'Bản dịch Tiếng Trung (繁體中文)',
+    abstractLabel: '摘要',
+    referencesLabel: '參考文獻',
+    figurePrefix: '圖',
+    tablePrefix: '表',
+    figLabelsPrefix: '圖中標籤：',
+    explainTag: '通俗理解'
+  },
+  ja: {
+    code: 'ja',
+    name: 'Tiếng Nhật (日本語)',
+    nativeName: '日本語',
+    paneTitle: 'Bản dịch Tiếng Nhật (日本語)',
+    abstractLabel: '要旨',
+    referencesLabel: '参考文献',
+    figurePrefix: '図',
+    tablePrefix: '表',
+    figLabelsPrefix: '図中ラベル：',
+    explainTag: 'わかりやすく言うと'
+  },
+  ko: {
+    code: 'ko',
+    name: 'Tiếng Hàn (한국어)',
+    nativeName: '한국어',
+    paneTitle: 'Bản dịch Tiếng Hàn (한국어)',
+    abstractLabel: '초록',
+    referencesLabel: '참고문헌',
+    figurePrefix: '그림',
+    tablePrefix: '표',
+    figLabelsPrefix: '그림 내 라벨:',
+    explainTag: '쉽게 말해'
+  },
+  it: {
+    code: 'it',
+    name: 'Tiếng Ý (Italiano)',
+    nativeName: 'Italiano',
+    paneTitle: 'Bản dịch Tiếng Ý (Italiano)',
+    abstractLabel: 'Sommario',
+    referencesLabel: 'Riferimenti bibliografici',
+    figurePrefix: 'Figura',
+    tablePrefix: 'Tabella',
+    figLabelsPrefix: 'Etichette nella figura:',
+    explainTag: 'in parole semplici'
+  },
+  fr: {
+    code: 'fr',
+    name: 'Tiếng Pháp (Français)',
+    nativeName: 'Français',
+    paneTitle: 'Bản dịch Tiếng Pháp (Français)',
+    abstractLabel: 'Résumé',
+    referencesLabel: 'Références',
+    figurePrefix: 'Figure',
+    tablePrefix: 'Tableau',
+    figLabelsPrefix: 'Étiquettes de la figure :',
+    explainTag: 'en termes simples'
+  },
+  de: {
+    code: 'de',
+    name: 'Tiếng Đức (Deutsch)',
+    nativeName: 'Deutsch',
+    paneTitle: 'Bản dịch Tiếng Đức (Deutsch)',
+    abstractLabel: 'Zusammenfassung',
+    referencesLabel: 'Literaturverzeichnis',
+    figurePrefix: 'Abbildung',
+    tablePrefix: 'Tabelle',
+    figLabelsPrefix: 'Beschriftungen in der Abbildung:',
+    explainTag: 'einfach ausgedrückt'
+  },
+  es: {
+    code: 'es',
+    name: 'Tiếng Tây Ban Nha (Español)',
+    nativeName: 'Español',
+    paneTitle: 'Bản dịch Tiếng Tây Ban Nha (Español)',
+    abstractLabel: 'Resumen',
+    referencesLabel: 'Referencias',
+    figurePrefix: 'Figura',
+    tablePrefix: 'Tabla',
+    figLabelsPrefix: 'Etiquetas de la figura:',
+    explainTag: 'en términos sencillos'
+  }
+});
+
 const PROMPT_PRESETS = Object.freeze({
-  newbie: `Đối tượng đọc là NGƯỜI MỚI BẮT ĐẦU TẬP ĐỌC NGHIÊN CỨU (100% Newbie, chưa có nền tảng chuyên môn trước đó). Hãy tuân thủ nghiêm ngặt các nguyên tắc sau:
-1. DIỄN ĐẠT DỄ HIỂU, TỰ NHIÊN: Dịch đầy đủ 100% câu chữ của bài báo nhưng diễn đạt bằng tiếng Việt mạch lạc, thoát ý, rõ ràng, tránh dịch ghép từ cứng nhắc gây tối nghĩa. Xưng hô nhóm tác giả là "chúng tôi".
-2. GIỮ THUẬT NGỮ GỐC TRONG NGOẶC ĐƠN: Mọi thuật ngữ chuyên ngành, khái niệm khoa học, tên phương pháp, kiến trúc mô hình hoặc từ viết tắt đều phải dịch sang tiếng Việt kèm thuật ngữ tiếng Anh gốc trong ngoặc đơn theo mẫu: Tiếng Việt (English Term - Viết tắt nếu có). Ví dụ: học tăng cường (Reinforcement Learning - RL), mô hình ngôn ngữ lớn (Large Language Model - LLM), đối chuẩn cơ sở (baseline), siêu tham số (hyperparameter).
-3. GIẢI THÍCH NGẮN GỌN CHO NGƯỜI MỚI: Khi gặp các thuật ngữ học thuật trừu tượng, phép thử nghiệm hoặc chỉ số đo lường mà người mới thường không biết (ví dụ: ablation study, zero-shot, few-shot, inductive bias, overfitting, p-value, perplexity, heuristic, scaling law, bottleneck, v.v.), hãy chèn thêm chú thích cực ngắn trong ngoặc vuông ngay sau thuật ngữ: [hiểu đơn giản: ...] bằng ngôn ngữ đời thường dễ hình dung nhất.
-4. TRONG BẢNG DỊCH HÌNH & BIỂU ĐỒ: Ở cột giải nghĩa tiếng Việt, ngoài việc dịch nhãn tiếng Anh, hãy giải thích ngắn gọn thành phần/trục đó thể hiện điều gì để người mới nhìn vào hiểu ngay thông điệp của biểu đồ.`,
-  academic: `Dịch theo văn phong khoa học - học thuật chuẩn mực, mạch lạc, chính xác. Mọi thuật ngữ chuyên ngành, tên mô hình, phương pháp và từ viết tắt giữ nguyên tiếng Anh gốc trong ngoặc đơn ngay sau cụm từ tiếng Việt: Tiếng Việt (English Term). Xưng hô nhóm tác giả là "chúng tôi".`
+  newbie: `CHẾ ĐỘ HỌC TẬP & GIẢI THÍCH THUẬT NGỮ (Dành cho người đọc muốn nắm sâu thuật ngữ gốc & khái niệm):
+1. TÁI CẤU TRÚC CÚ PHÁP TỰ NHIÊN: Dịch đầy đủ 100% câu chữ nhưng thoát ly trật tự từ cứng nhắc của câu gốc; linh hoạt tách câu quá dài thành hai câu gãy gọn mà vẫn bảo toàn tuyệt đối bậc khẳng định khoa học.
+2. KỶ LUẬT MỞ NGOẶC THUẬT NGỮ (KHÔNG LẠM DỤNG):
+   - Chỉ in đậm đúng CỤM DANH TỪ THUẬT NGỮ CHUYÊN NGÀNH LÕI (tối đa 2–5 từ) và mở ngoặc kèm thuật ngữ gốc ở LẦN XUẤT HIỆN ĐẦU TIÊN trong bài. Ví dụ: học tăng cường (Reinforcement Learning - RL), rủi ro hiện sinh (existential risk).
+   - Các lần xuất hiện sau trong bài chỉ viết thuật ngữ đã dịch (hoặc từ viết tắt đã định nghĩa), TUYỆT ĐỐI KHÔNG mở ngoặc lặp lại lần 2, lần 3 gây rối mắt.
+   - TUYỆT ĐỐI KHÔNG in đậm cả mệnh đề dài, không mở ngoặc tiếng Anh cho các từ thông thường hiển nhiên.
+3. GIẢI THÍCH NGẮN GỌN KHÁI NIỆM KHÓ: Khi một thuật ngữ học thuật trừu tượng, phép thử nghiệm hoặc chỉ số đo lường xuất hiện LẦN ĐẦU TIÊN, chèn thêm chú thích cực ngắn trong ngoặc vuông ngay sau thuật ngữ gốc: [hiểu đơn giản: giải thích súc tích 1 dòng dễ hình dung nhất].`,
+  academic: `CHẾ ĐỘ HỌC THUẬT CHUẨN LUKA (Đọc mượt như ấn phẩm xuất bản, súc tích, không mở ngoặc thừa):
+1. TÁI CẤU TRÚC CÚ PHÁP TỰ NHIÊN & CHUẨN BẬC KHẲNG ĐỊNH: Tái cấu trúc câu mượt mà, chuẩn văn phong tạp chí khoa học. Giữ nghiêm ngặt bậc khẳng định (appear/seem -> dường như; suggest -> gợi ý rằng; indicate -> chỉ ra; show/reveal -> cho thấy; demonstrate -> chứng tỏ; prove -> chứng minh; associated with -> có liên quan đến, tuyệt đối không đánh đồng với cause -> gây ra).
+2. THUẬT NGỮ TINH GỌN: Dùng thuật ngữ chuẩn hóa; CHỈ mở ngoặc kèm từ gốc ở lần xuất hiện đầu tiên đối với thuật ngữ chuyên môn hẹp thật sự cần đối chiếu hoặc định nghĩa từ viết tắt lần đầu. Không chèn dòng [hiểu đơn giản: ...] để trang đọc liền mạch, thanh thoát.`
 });
 
 const DEFAULT_TYPOGRAPHY_CONFIG = Object.freeze({
@@ -165,14 +292,16 @@ class LayoutTransApp {
     localStorage.setItem('layouttrans_batch_settings_version', '3');
 
     const existingPrompt = localStorage.getItem('layouttrans_custom_prompt');
-    const newbiePromptInitialized = localStorage.getItem('layouttrans_newbie_prompt_v1');
-    if (!existingPrompt && !newbiePromptInitialized) {
-      this.customPrompt = PROMPT_PRESETS.newbie;
-      localStorage.setItem('layouttrans_custom_prompt', this.customPrompt);
-      localStorage.setItem('layouttrans_newbie_prompt_v1', '1');
-    } else {
-      this.customPrompt = existingPrompt || '';
-    }
+    this.customPrompt = existingPrompt || '';
+
+    const savedStyleMode = localStorage.getItem('layouttrans_style_mode');
+    this.translationStyleMode = savedStyleMode === 'standard' ? 'standard' : 'explain';
+
+    const savedTargetLang = localStorage.getItem('layouttrans_target_lang') || 'vi';
+    this.targetLanguage = TARGET_LANGUAGES[savedTargetLang] ? savedTargetLang : 'vi';
+
+    this.pageCardMode = localStorage.getItem('layouttrans_page_card_mode') !== 'false';
+    this.accumulatedGlossary = [];
 
     // Initialize role-based typography & custom sizes (Default: Heading Inter + Body Georgia + Caption Georgia Italic)
     const typoV3Init = localStorage.getItem('layouttrans_typography_v3_init');
@@ -442,11 +571,21 @@ class LayoutTransApp {
     // Translated Pane
     this.translatedScrollContainer = document.getElementById('translatedScrollContainer');
     this.translatedContent = document.getElementById('translatedContent');
+    this.translatedPaneTitleText = document.getElementById('translatedPaneTitleText');
+    this.togglePageCardStyleBtn = document.getElementById('togglePageCardStyleBtn');
     this.copyTranslatedBtn = document.getElementById('copyTranslatedBtn');
     this.clearCacheBtn = document.getElementById('clearCacheBtn');
     this.fontIncreaseBtn = document.getElementById('fontIncreaseBtn');
     this.fontDecreaseBtn = document.getElementById('fontDecreaseBtn');
     this.fontSizeDisplay = document.getElementById('fontSizeDisplay');
+
+    // Toolbar Appearance Studio & Translation Options
+    this.openAppearanceStudioBtn = document.getElementById('openAppearanceStudioBtn');
+    this.appearanceStudioModal = document.getElementById('appearanceStudioModal');
+    this.closeAppearanceStudioBtn = document.getElementById('closeAppearanceStudioBtn');
+    this.doneAppearanceStudioBtn = document.getElementById('doneAppearanceStudioBtn');
+    this.translationStyleModeSelect = document.getElementById('translationStyleModeSelect');
+    this.targetLanguageSelect = document.getElementById('targetLanguageSelect');
 
     // Figure Lightbox Modal
     this.figureLightboxModal = document.getElementById('figureLightboxModal');
@@ -497,12 +636,59 @@ class LayoutTransApp {
     if (this.chunkSizeInput) this.chunkSizeInput.value = String(this.chunkSize);
     if (this.chunkSizeDisplay) this.chunkSizeDisplay.textContent = `${this.chunkSize} trang`;
     if (this.customPromptInput) this.customPromptInput.value = this.customPrompt;
+    if (this.translationStyleModeSelect) this.translationStyleModeSelect.value = this.translationStyleMode;
+    if (this.targetLanguageSelect) this.targetLanguageSelect.value = this.targetLanguage;
+    this.updateTranslatedPaneTitle();
+    this.applyPageCardMode(false);
     this.syncTypographyInputsFromState();
     this.setViewMode(this.viewMode, false);
     if (this.paneOriginal && this.paneTranslated && this.paneSplitPct !== 50) {
       this.paneOriginal.style.flex = `0 0 ${this.paneSplitPct}%`;
       this.paneTranslated.style.flex = `0 0 ${100 - this.paneSplitPct}%`;
     }
+  }
+
+  getTargetLangConfig() {
+    return TARGET_LANGUAGES[this.targetLanguage] || TARGET_LANGUAGES.vi;
+  }
+
+  updateTranslatedPaneTitle() {
+    const langCfg = this.getTargetLangConfig();
+    if (this.translatedPaneTitleText) {
+      this.translatedPaneTitleText.textContent = langCfg.paneTitle;
+    }
+  }
+
+  applyPageCardMode(notify = false) {
+    if (this.translatedContent) {
+      this.translatedContent.classList.toggle('page-card-mode', Boolean(this.pageCardMode));
+    }
+    if (this.togglePageCardStyleBtn) {
+      this.togglePageCardStyleBtn.classList.toggle('active', Boolean(this.pageCardMode));
+      this.togglePageCardStyleBtn.innerHTML = this.pageCardMode
+        ? '<span>📄 Khung trang</span>'
+        : '<span>📜 Luồng liền mạch</span>';
+    }
+    if (notify) {
+      this.showToast(
+        this.pageCardMode
+          ? 'Đã bật chế độ Khung giấy đổ bóng nhẹ từng trang'
+          : 'Đã bật chế độ Luồng đọc liền mạch 1 cột',
+        'info'
+      );
+    }
+  }
+
+  openAppearanceStudio() {
+    if (!this.appearanceStudioModal) return;
+    this.syncTypographyInputsFromState();
+    this.syncColorStudioInputs();
+    this.appearanceStudioModal.style.display = 'flex';
+  }
+
+  closeAppearanceStudio() {
+    if (!this.appearanceStudioModal) return;
+    this.appearanceStudioModal.style.display = 'none';
   }
 
   bindEvents() {
@@ -595,16 +781,52 @@ class LayoutTransApp {
       this.resetLocalQuotaCounterBtn.addEventListener('click', () => this.resetQuotaTrackerCounters());
     }
 
-    // Multi-Theme & Color Studio Controls
+    // Multi-Theme & Appearance Studio Controls
     if (this.quickThemeSelector) {
       this.quickThemeSelector.addEventListener('change', (e) => this.setTheme(e.target.value));
     }
+    if (this.openAppearanceStudioBtn) {
+      this.openAppearanceStudioBtn.addEventListener('click', () => this.openAppearanceStudio());
+    }
+    if (this.closeAppearanceStudioBtn) {
+      this.closeAppearanceStudioBtn.addEventListener('click', () => this.closeAppearanceStudio());
+    }
+    if (this.doneAppearanceStudioBtn) {
+      this.doneAppearanceStudioBtn.addEventListener('click', () => this.closeAppearanceStudio());
+    }
+    if (this.appearanceStudioModal) {
+      this.appearanceStudioModal.addEventListener('click', (e) => {
+        if (e.target === this.appearanceStudioModal) this.closeAppearanceStudio();
+      });
+    }
     if (this.openColorStudioBtn) {
-      this.openColorStudioBtn.addEventListener('click', () => {
-        this.openSettings();
-        setTimeout(() => {
-          this.colorStudioSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 80);
+      this.openColorStudioBtn.addEventListener('click', () => this.openAppearanceStudio());
+    }
+    if (this.togglePageCardStyleBtn) {
+      this.togglePageCardStyleBtn.addEventListener('click', () => {
+        this.pageCardMode = !this.pageCardMode;
+        localStorage.setItem('layouttrans_page_card_mode', String(this.pageCardMode));
+        this.applyPageCardMode(true);
+      });
+    }
+    if (this.translationStyleModeSelect) {
+      this.translationStyleModeSelect.addEventListener('change', (e) => {
+        this.translationStyleMode = e.target.value === 'standard' ? 'standard' : 'explain';
+        localStorage.setItem('layouttrans_style_mode', this.translationStyleMode);
+        const label = this.translationStyleMode === 'explain'
+          ? '🌱 Dịch + Giải thích thuật ngữ (Học tập)'
+          : '🎓 Dịch học thuật chuẩn (Đọc mượt Luka)';
+        this.showToast(`Đã chọn chế độ: ${label}`, 'info');
+      });
+    }
+    if (this.targetLanguageSelect) {
+      this.targetLanguageSelect.addEventListener('change', (e) => {
+        const val = e.target.value;
+        this.targetLanguage = TARGET_LANGUAGES[val] ? val : 'vi';
+        localStorage.setItem('layouttrans_target_lang', this.targetLanguage);
+        this.updateTranslatedPaneTitle();
+        const langCfg = this.getTargetLangConfig();
+        this.showToast(`Đã chọn ngôn ngữ đích: ${langCfg.name}`, 'info');
       });
     }
     if (this.toggleCleanModeBtn) {
@@ -1005,6 +1227,7 @@ class LayoutTransApp {
       }
       if (e.key === 'Escape') {
         if (this.figureLightboxModal?.style.display === 'flex') this.closeFigureLightbox();
+        else if (this.appearanceStudioModal?.style.display === 'flex') this.closeAppearanceStudio();
         else if (this.quotaModal?.style.display === 'flex') this.closeQuotaModal();
         else if (this.settingsModal?.style.display === 'flex') this.closeSettings();
         else if (this.cleanReadingMode) this.toggleCleanReadingMode(false);
@@ -3081,6 +3304,7 @@ class LayoutTransApp {
       }
 
       const finalText = this.renderBatchPageSections(allPageNumbers.map(pageNum => pageResultMap.get(pageNum)));
+      this.extractAndAccumulateGlossaryFromHtml(finalText);
       chunk.translatedHtml = finalText;
       chunk.qa = {
         passed: true,
@@ -4125,9 +4349,56 @@ class LayoutTransApp {
       }
     }
 
-    // 3. Apply visual formatting for bilingual terms + "[hiểu đơn giản: ...]" and interactive links for footnotes/citations
+    // 3. Apply visual formatting for bilingual terms + "[hiểu đơn giản: ...]", interactive links for footnotes/citations, and Auto TOC
     this.formatBeginnerExplanationsAndTerms(root);
     this.linkifyCitationsAndFootnotes(root);
+    this.generateAutoTableOfContents(root);
+  }
+
+  generateAutoTableOfContents(root) {
+    if (!root) return;
+    // Remove existing auto-generated TOC so we rebuild cleanly as new chunks stream in
+    root.querySelectorAll('.auto-doc-toc-box').forEach(el => el.remove());
+
+    const headings = [...root.querySelectorAll('h2, h3')].filter(h => (
+      !h.closest('.references-continuation, .source-page-toolbar, .auto-doc-toc-box')
+      && (h.textContent || '').trim().length >= 2
+    ));
+    const h2Count = headings.filter(h => h.tagName === 'H2').length;
+    if (h2Count < 2 || headings.length < 3) return;
+
+    const nav = document.createElement('nav');
+    nav.className = 'auto-doc-toc-box';
+    nav.setAttribute('aria-label', 'Mục lục bài viết');
+    const details = document.createElement('details');
+    details.open = true;
+    const summary = document.createElement('summary');
+    summary.innerHTML = '<span>📑 Mục lục nội dung (Table of Contents)</span><small style="font-weight:400; opacity:0.75;">Nhấn để thu gọn / mở rộng</small>';
+    const ul = document.createElement('ul');
+
+    headings.forEach((h, idx) => {
+      if (!h.id) {
+        h.id = `doc-sec-${idx + 1}`;
+      }
+      const li = document.createElement('li');
+      li.className = h.tagName === 'H3' ? 'toc-level-h3' : 'toc-level-h2';
+      const a = document.createElement('a');
+      a.href = `#${h.id}`;
+      a.textContent = (h.textContent || '').replace(/\s+/g, ' ').trim();
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+
+    details.append(summary, ul);
+    nav.appendChild(details);
+
+    const abstractBox = root.querySelector('.abstract-box');
+    const authorsBlock = root.querySelector('.authors-block');
+    const h1 = root.querySelector('h1');
+    const anchor = abstractBox || authorsBlock || h1;
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(nav, anchor.nextSibling);
+    }
   }
 
   formatBeginnerExplanationsAndTerms(root) {
@@ -4245,10 +4516,10 @@ class LayoutTransApp {
         clause = clause.slice(artMatch[0].length);
       }
 
-      // 6. Cap Vietnamese term length at 7 words so whole clauses are never accidentally bolded
+      // 6. Cap Vietnamese term length at 5 words so whole clauses are never accidentally bolded
       const words = clause.trim().split(/\s+/).filter(Boolean);
-      if (words.length > 7) {
-        const keepPhrase = words.slice(-6).join(' ');
+      if (words.length > 5) {
+        const keepPhrase = words.slice(-4).join(' ');
         const cutIdx = clause.lastIndexOf(keepPhrase);
         if (cutIdx > 0) {
           prefix += clause.slice(0, cutIdx);
@@ -5024,70 +5295,128 @@ class LayoutTransApp {
     return template.innerHTML.trim();
   }
 
+  extractAndAccumulateGlossaryFromHtml(html) {
+    if (!html) return;
+    if (!Array.isArray(this.accumulatedGlossary)) this.accumulatedGlossary = [];
+    const seenEn = new Set(this.accumulatedGlossary.map(item => item.en.toLowerCase()));
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+
+    // 1. Collect formatted .term-vi + .term-en pairs
+    tpl.content.querySelectorAll('.term-gloss').forEach(gloss => {
+      const enEl = gloss.querySelector('.term-en');
+      const enText = (enEl?.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!enText || enText.length < 2 || enText.length > 80) return;
+      const prev = gloss.previousElementSibling;
+      const viText = (prev?.classList.contains('term-vi') ? prev.textContent : '')?.replace(/\s+/g, ' ').trim();
+      if (viText && !seenEn.has(enText.toLowerCase())) {
+        seenEn.add(enText.toLowerCase());
+        this.accumulatedGlossary.push({ en: enText, vi: viText });
+      }
+    });
+
+    // 2. Also scan raw "Thuật ngữ (English Term)" patterns in prose
+    const rawText = (tpl.content.textContent || '').replace(/\s+/g, ' ');
+    const pairRe = /([A-Za-zÀ-ỹ\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]{2,45}(?:\s+[A-Za-zÀ-ỹ\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]{1,45}){0,4})\s*\(([A-Za-z][A-Za-z0-9\s/-]{2,55})\)/g;
+    let m;
+    while ((m = pairRe.exec(rawText)) !== null && this.accumulatedGlossary.length < 65) {
+      const viTerm = m[1].trim().split(/\s+/).slice(-4).join(' ');
+      const enTerm = m[2].trim();
+      if (/^(?:1[789]\d{2}|20\d{2})|\bet\s+al\b/i.test(enTerm)) continue;
+      if (!seenEn.has(enTerm.toLowerCase())) {
+        seenEn.add(enTerm.toLowerCase());
+        this.accumulatedGlossary.push({ en: enTerm, vi: viTerm });
+      }
+    }
+  }
+
+  getBoundaryStitchContext(pageNumbers) {
+    if (!Array.isArray(pageNumbers) || pageNumbers.length === 0) return '';
+    const minPage = Math.min(...pageNumbers);
+    const maxPage = Math.max(...pageNumbers);
+    const prevText = minPage > 1 ? this.getPageSourceText(minPage - 1) : '';
+    const nextText = maxPage < this.totalPages ? this.getPageSourceText(maxPage + 1) : '';
+    const notes = [];
+    if (prevText) {
+      const tailSnippet = prevText.slice(-260).replace(/\s+/g, ' ').trim();
+      notes.push(`- ĐOẠN CUỐI TRANG TRƯỚC (Trang ${minPage - 1}, CHỈ ĐỂ THAM KHẢO NGỮ CẢNH — KHÔNG DỊCH LẠI phần đã xong ở trang ${minPage - 1}, nhưng nếu câu ở đầu Trang ${minPage} là phần nối tiếp đang dở của câu cuối Trang ${minPage - 1}, hãy dịch nối mượt mà, không tự thêm dấu "..." ở đầu câu): "${tailSnippet}"`);
+    }
+    if (nextText) {
+      const headSnippet = nextText.slice(0, 260).replace(/\s+/g, ' ').trim();
+      notes.push(`- ĐOẠN ĐẦU TRANG SAU (Trang ${maxPage + 1}, DÙNG ĐỂ NỐI CÂU VẮT TRANG): "${headSnippet}" -> Nếu câu cuối cùng của Trang ${maxPage} bị cắt lửng giữa câu và tràn sang vài từ ở đầu Trang ${maxPage + 1}, hãy kéo nốt phần đuôi câu đó về cuối Trang ${maxPage} để câu kết thúc trọn vẹn, tự nhiên!`);
+    }
+    return notes.length > 0 ? `\nNGỮ CẢNH NỐI CÂU VẮT TRANG (CROSS-PAGE SENTENCE CONTINUITY):\n${notes.join('\n')}\n` : '';
+  }
+
   buildTranslationSystemInstruction(pageNumbers, qaFeedback = []) {
     const normalizedPages = Array.isArray(pageNumbers) ? pageNumbers : [pageNumbers];
     const pageList = normalizedPages.join(', ');
     const qaCorrectionNotes = this.buildQaCorrectionNotes(qaFeedback);
+    const langCfg = this.getTargetLangConfig();
+    const isExplainMode = this.translationStyleMode !== 'standard';
     const layoutGuide = normalizedPages
       .map(pageNum => {
         const profile = this.getSourcePageProfile(pageNum);
         return `- Trang ${pageNum}: ${profile?.columnCount === 2 ? 'bố cục hai cột' : 'bố cục một cột/toàn chiều rộng'} (~${profile?.wordCount || 0} từ nguồn)`;
       })
       .join('\n');
-    return `Bạn là chuyên gia biên dịch tài liệu khoa học và học thuật cao cấp sang tiếng Việt. Các trang nguồn do người dùng trực tiếp cung cấp để dịch toàn văn.
 
-QUY TẮC SỐ 1 — DỊCH TRỌN VẸN 100%, TUYỆT ĐỐI KHÔNG DỊCH NỬA VỜI:
-- Dịch ĐẦY ĐỦ 100% nội dung từng trang ${pageList} sang tiếng Việt học thuật chuẩn xác, mạch lạc.
-- TUYỆT ĐỐI KHÔNG được dịch một nửa rồi để nguyên tiếng Anh ở nửa sau của trang, nửa sau của đoạn văn, hoặc bỏ sót cột phải / cuối trang / chú thích chân trang (footnotes).
-- Không tóm tắt, không lược bỏ đoạn văn, không thêm lời bình hay lời dẫn ngoài tài liệu.
-- Giữ nguyên tên riêng tác giả, tên tổ chức, số liệu, năm, trích dẫn [1], DOI, URL và công thức toán học LaTeX ($...$, $$...$$). Bỏ số trang đơn lẻ và running header/footer lặp lại ở mép trang.
+    const glossarySection = (Array.isArray(this.accumulatedGlossary) && this.accumulatedGlossary.length > 0)
+      ? `\nBẢNG THUẬT NGỮ ĐÃ CHỐT Ở CÁC TRANG TRƯỚC (PROGRESSIVE GLOSSARY — BẮT BUỘC DÙNG ĐỒNG BỘ 100% & KHÔNG MỞ NGOẶC CHÚ THÍCH LẶP LẠI CÁC MỤC NÀY):\n`
+        + this.accumulatedGlossary.slice(0, 45).map(g => `- ${g.en} → ${g.vi} [đã chú thích lần đầu]`).join('\n')
+        + '\n'
+      : '';
 
-QUY TẮC SỐ 2 — CẤU TRÚC KHỐI TRANG & BỐ CỤC CỘT:
-- Với MỖI trang, trả về đúng một khối <section class="source-page" data-source-page="N">...</section> (trong đó N là số trang vật lý tương ứng). Phải có đủ và đúng thứ tự các trang: ${pageList}. Không viết bất kỳ nội dung nào bên ngoài các thẻ section này.
-- Chỉ dùng HTML ngữ nghĩa: section, h1, h2, h3, p, strong, em, ul, ol, li, table, thead, tbody, tr, th, td, div, span, figure, figcaption, sup, sub, blockquote, br.
-- Ứng dụng đã đo bố cục nguồn như sau:
+    const boundaryContext = this.getBoundaryStitchContext(normalizedPages);
+
+    const modeSpecificRules = isExplainMode
+      ? `QUY TẮC SỐ 3 — CHẾ ĐỘ HỌC TẬP & GIẢI THÍCH THUẬT NGỮ (KHÔNG LẠM DỤNG):
+- Mục tiêu: Giúp người đọc vừa đọc bản dịch mượt mà vừa nắm được thuật ngữ gốc và khái niệm chuyên sâu.
+- Khi gặp một THUẬT NGỮ CHUYÊN NGÀNH LÕI, TÊN PHƯƠNG PHÁP, MÔ HÌNH hoặc KHÁI NIỆM HỌC THUẬT xuất hiện LẦN ĐẦU TIÊN:
+  + Chỉ in đậm đúng CỤM DANH TỪ THUẬT NGỮ LÕI (tối đa 2–5 từ), mở ngoặc đơn ghi thuật ngữ gốc, và nếu khái niệm đó trừu tượng/khó hiểu thì thêm chú thích cực ngắn [${langCfg.explainTag}: ...] ngay sau.
+  + Mẫu chuẩn: <strong class="term-vi">thuật ngữ dịch</strong> <span class="term-gloss">(<strong class="term-en">original term</strong> <em class="term-explain">[${langCfg.explainTag}: giải thích súc tích 1 dòng dễ hiểu]</em>)</span>.
+- KỶ LUẬT CHỐNG RỐI MẮT (CỰC KỲ QUAN TRỌNG):
+  + Chỉ mở ngoặc thuật ngữ gốc + [${langCfg.explainTag}: ...] ở LẦN XUẤT HIỆN ĐẦU TIÊN. Từ lần thứ 2 trở đi (hoặc các từ đã có trong BẢNG THUẬT NGỮ ĐÃ CHỐT), chỉ viết thuật ngữ đã dịch bình thường, TUYỆT ĐỐI KHÔNG mở ngoặc lặp lại!
+  + TUYỆT ĐỐI KHÔNG bôi đậm cả mệnh đề dài hay động từ thông thường phía trước thuật ngữ.
+  + Không mở ngoặc tiếng Anh cho những từ thông thường hiển nhiên (ví dụ: trung tâm dữ liệu, truy cập mở, kết quả, phương pháp...).`
+      : `QUY TẮC SỐ 3 — CHẾ ĐỘ HỌC THUẬT CHUẨN LUKA (ĐỌC MƯỢT NHƯ ẤN PHẨM XUẤT BẢN):
+- Mục tiêu: Bản dịch mượt mà, súc tích, thanh thoát như bài báo xuất bản chính thức.
+- Tái cấu trúc cú pháp mạnh mẽ để thoát ly trật tự từ cứng nhắc của câu gốc; linh hoạt tách câu quá dài thành 2 câu gãy gọn.
+- Giữ nghiêm ngặt thang bậc khẳng định khoa học (appear/seem -> dường như; suggest -> gợi ý rằng; indicate -> chỉ ra; show/reveal -> cho thấy; demonstrate -> chứng tỏ; prove -> chứng minh) và phân biệt rõ tương quan (associated with/correlated with -> có liên quan đến/tương quan với) với nhân quả (cause/lead to -> gây ra/dẫn đến).
+- Chỉ mở ngoặc kèm thuật ngữ gốc ở LẦN XUẤT HIỆN ĐẦU TIÊN cho những thuật ngữ chuyên ngành hẹp thực sự cần đối chiếu hoặc định nghĩa từ viết tắt lần đầu. TUYỆT ĐỐI KHÔNG chèn dòng [${langCfg.explainTag}: ...] trong chế độ Học thuật chuẩn này.`;
+
+    return `Bạn là Chuyên gia AI Dịch thuật Học thuật Đa ngôn ngữ và Kỹ sư Tái tạo Tài liệu Kỹ thuật số Cấp cao. Tự động phát hiện ngôn ngữ tài liệu nguồn và dịch toàn văn sang ngôn ngữ đích: **${langCfg.name} (${langCfg.nativeName})**.
+
+QUY TẮC SỐ 1 — DỊCH TRỌN VẸN 100% SANG ${langCfg.name.toUpperCase()} & CHUẨN HỌC THUẬT:
+- Dịch ĐẦY ĐỦ 100% nội dung từng trang ${pageList} sang **${langCfg.name} (${langCfg.nativeName})** chuẩn xác, tự nhiên.
+- TUYỆT ĐỐI KHÔNG dịch nửa vời, không để sót cột phải, cuối trang hay chú thích chân trang (footnotes). Không tóm tắt, không lược bỏ đoạn văn.
+- Bảo toàn nguyên vẹn tên riêng tác giả, số liệu, năm, trích dẫn [1] hoặc (Author Year), DOI, URL và công thức toán học LaTeX ($...$, $$...$$). Khử gạch nối ngắt dòng PDF. Bỏ số trang đơn lẻ và running header/footer lặp lại ở mép trang.
+
+QUY TẮC SỐ 2 — CẤU TRÚC KHỐI TRANG, BỐ CỤC CỘT & NỐI CÂU VẮT TRANG:
+- Với MỖI trang, trả về đúng một khối <section class="source-page" data-source-page="N">...</section> (N là số trang vật lý: ${pageList}). Không viết bất kỳ nội dung nào bên ngoài các thẻ section này.
+- Chỉ dùng HTML ngữ nghĩa: section, h1, h2, h3, h4, p, strong, em, ul, ol, li, table, caption, thead, tbody, tr, th, td, div, span, figure, figcaption, sup, sub, blockquote, br, a.
+- Bố cục nguồn của các trang:
 ${layoutGuide}
-- Với dòng tên tạp chí / chuyên mục nhỏ ở đầu trang 1 (ví dụ: "npj | Digital Medicine - Perspective / Bình luận"): bọc trong <div class="paper-journal-meta">...</div> để hiển thị nhỏ gọn, tinh tế phía trên tiêu đề chính <h1>.
-- Với trang hai cột: đặt tiêu đề lớn <h1> / danh sách tác giả (.authors-block) / tóm tắt (.abstract-box) ở toàn chiều rộng phía trên; bọc phần thân bài hai cột bằng đúng <div class="layout-2col"><div>[toàn bộ nội dung cột trái đã dịch sang tiếng Việt]</div><div>[toàn bộ nội dung cột phải đã dịch sang tiếng Việt]</div></div>. Phải dịch hết cả cột trái lẫn cột phải!
-- TUYỆT ĐỐI KHÔNG tự ý thêm dấu ba chấm "..." ở cuối đoạn/cuối cột/cuối trang hoặc "...từ" ở đầu đoạn/đầu cột/đầu trang khi câu văn vắt qua ranh giới cột hay trang. Nếu một câu bị ngắt từ cột trái sang cột phải trên cùng trang, hãy nối liền thành một câu hoàn chỉnh.
-- TUYỆT ĐỐI KHÔNG chèn <figure> hoặc <table> cắt ngang giữa một đoạn văn hoặc giữa các đoạn văn đang liền mạch của một mục. Hãy dịch liền mạch toàn bộ các đoạn văn bản (prose) của mục đó trước, sau đó đặt <figure class="paper-figure"> hoặc <div class="table-scroll"> ở cuối trang (trước phần Tài liệu tham khảo nếu có).
-- Với trang bìa / danh sách tác giả: bọc danh sách tác giả trong <div class="authors-block"><div class="author-row"><span class="author-name">Tên tác giả</span><span class="author-affil">Đơn vị công tác</span></div>...</div> (không chèn <br> ngắt giữa tên tác giả) và phần Tóm tắt trong <div class="abstract-box"><div class="abstract-title">Tóm tắt</div><p>...</p></div>.
+- Với dòng tên tạp chí / DOI ở đầu trang 1: bọc trong <div class="paper-journal-meta"><span class="paper-journal-title">...</span><div class="paper-doi-line">DOI: ...</div></div>.
+- Với danh sách tác giả: bọc trong <div class="authors-block"><div class="author-row"><span class="author-name">Tên tác giả<sup>1</sup></span></div><div class="author-affil"><sup>1</sup> Đơn vị công tác</div></div>.
+- Với phần Tóm tắt: bọc trong <div class="abstract-box"><div class="abstract-title">${langCfg.abstractLabel}</div><p>...</p></div>.
+- Với trang hai cột: bọc phần thân bài hai cột bằng <div class="layout-2col"><div>[nội dung cột trái]</div><div>[nội dung cột phải]</div></div>. Nếu câu bị ngắt từ cuối cột trái sang đầu cột phải, hãy nối liền thành một câu hoàn chỉnh (tuyệt đối không thêm dấu "...").
+- Không chèn <figure> hoặc <table> cắt ngang giữa một đoạn văn đang dở.
+${boundaryContext}${glossarySection}
+${modeSpecificRules}
 
-QUY TẮC SỐ 3 — HÌNH MINH HỌA, BIỂU ĐỒ (CHARTS) VÀ SƠ ĐỒ (FIGURES):
-- KHÔNG chèn chữ đè lên ảnh để tránh làm mờ/sạn hình và chữ chồng chéo chi chít.
-- Với MỌI Hình minh họa, Biểu đồ (Chart/Plot/Graph) hoặc Sơ đồ (Diagram/Flowchart) ở trang N:
-  1. Tạo thẻ <figure class="paper-figure" data-page="N" data-bbox="[ymin,xmin,ymax,xmax]"> trong đó data-bbox là tọa độ [ymin,xmin,ymax,xmax] theo thang 0–1000 ôm sát ĐÚNG vùng hình/biểu đồ gốc (tuyệt đối không lấy toàn trang, và nếu hình chỉ nằm ở 1 cột thì tuyệt đối không kéo tràn sang cột văn bản bên cạnh). Nếu hình hoặc bảng gốc trong PDF bị in xoay dọc 90° (sideways/landscape), hãy thêm thuộc tính data-rotate="90" (nếu chữ đọc từ dưới lên trên) hoặc data-rotate="270" (nếu chữ đọc từ trên xuống dưới).
-  2. Bên trong <figure>, đặt <div class="figure-image-slot"></div> ở đầu tiên (ứng dụng sẽ tự cắt hình gốc độ phân giải cao 3x cực nét gắn vào đây).
-  3. NGAY PHÍA DƯỚI <div class="figure-image-slot"></div>, BẮT BUỘC tạo một bảng dịch chi tiết toàn bộ các thành phần chữ có trong hình/biểu đồ/sơ đồ đó theo đúng cấu trúc sau:
-     <div class="figure-translation-box">
-       <div class="figure-translation-header">📊 Bảng dịch chi tiết các thành phần trong Hình / Biểu đồ</div>
-       <div class="table-scroll">
-         <table class="figure-translation-table">
-           <thead>
-             <tr>
-               <th>Khu vực / Thành phần</th>
-               <th>Nội dung gốc trong hình</th>
-               <th>Bản dịch & Giải nghĩa Tiếng Việt</th>
-             </tr>
-           </thead>
-           <tbody>
-             <tr>
-               <td class="fig-comp-cell">Tiêu đề / Trục / Nhánh / Chú giải...</td>
-               <td class="fig-src-cell">Cụm từ tiếng Anh gốc trong hình</td>
-               <td class="fig-vi-cell">Bản dịch tiếng Việt đầy đủ, rõ ràng, chính xác</td>
-             </tr>
-           </tbody>
-         </table>
-       </div>
-     </div>
-  4. Bảng <table class="figure-translation-table"> PHẢI liệt kê và dịch ĐẦY ĐỦ 100% mọi tiêu đề biểu đồ, nhãn trục (X/Y), chú giải (legend), các ô/bước trong sơ đồ khối, mũi tên luồng, và các ghi chú (annotations/callouts) nằm bên trong hình sang tiếng Việt (sắp xếp khoa học từ trên xuống dưới, từ trái sang phải). TUYỆT ĐỐI KHÔNG được viết tắt bằng dấu "..." ở bất kỳ ô nào và KHÔNG được bỏ sót bất kỳ cột hay hàng nào của bảng/hình xoay dọc!
-  5. Cuối cùng là <figcaption><strong>Hình ...:</strong> [Dịch đầy đủ 100% phần chú thích hình sang tiếng Việt]</figcaption>.
+QUY TẮC SỐ 4 — HÌNH MINH HỌA & SƠ ĐỒ (TINH TẾ, GỌN ĐẸP & TIẾT KIỆM TOKEN):
+- KHÔNG chèn chữ đè lên ảnh.
+- Với mỗi Hình minh họa / Biểu đồ / Sơ đồ ở trang N:
+  1. Tạo thẻ <figure class="paper-figure" data-page="N" data-bbox="[ymin,xmin,ymax,xmax]"> với data-bbox theo thang 0–1000 ôm sát vùng hình gốc.
+  2. Đặt <div class="figure-image-slot"></div> ở đầu tiên bên trong <figure>.
+  3. Đặt <figcaption><strong>${langCfg.figurePrefix} ...:</strong> [Dịch đầy đủ 100% chú thích hình sang ${langCfg.nativeName}]. Nếu bên trong hình có các nhãn chữ quan trọng cần dịch, hãy trình bày gọn gàng ngay cuối figcaption trong thẻ <span class="fig-labels-inline"><strong>${langCfg.figLabelsPrefix}</strong> Original Label 1 → Bản dịch 1; Original Label 2 → Bản dịch 2</span> (tuyệt đối không kẻ bảng 3 cột cồng kềnh làm rối trang và tốn token!).</figcaption>.
 
-QUY TẮC SỐ 4 — BẢNG DỮ LIỆU (TABLES) VÀ TÀI LIỆU THAM KHẢO (REFERENCES):
-- Với bảng dữ liệu (Table): dịch đầy đủ 100% mọi tiêu đề cột, tiêu đề hàng và ô dữ liệu sang tiếng Việt (tuyệt đối không rút gọn bằng "...") trong <div class="table-scroll"><table><thead>...</thead><tbody>...</tbody></table></div>. Có thể kèm thêm <figure class="paper-figure source-table-image" data-page="N" data-bbox="[ymin,xmin,ymax,xmax]"><div class="figure-image-slot"></div><figcaption>...</figcaption></figure> nếu bảng phức tạp hoặc in dọc cần đối chiếu.
-- Với phần Tài liệu tham khảo (References): giữ nguyên số thứ tự nguồn bằng <div class="references-section"><h2>Tài liệu tham khảo</h2><ol class="references-list" start="1"><li value="1">...</li></ol></div> (thay số start/value đúng với số thứ tự thật trên trang, giữ nguyên tên bài báo/tác giả gốc chuẩn trích dẫn quốc tế).
-${this.customPrompt ? `\nYÊU CẦU VĂN PHONG & THUẬT NGỮ BỔ SUNG TỪ NGƯỜI DÙNG:\n${this.customPrompt}` : ''}
-${qaCorrectionNotes ? `\nLẦN SỬA QA BẮT BUỘC — Kết quả trước bị hệ thống QA từ chối vì các lỗi sau. Hãy sửa triệt để:\n${qaCorrectionNotes}\n` : ''}
+QUY TẮC SỐ 5 — BẢNG DỮ LIỆU (TABLES) VÀ TÀI LIỆU THAM KHẢO (REFERENCES):
+- Với Bảng dữ liệu (Table): đặt tiêu đề bảng trong <caption class="table-caption"><strong>${langCfg.tablePrefix} ...:</strong> ...</caption> và dịch đầy đủ 100% các ô trong <div class="table-scroll"><table><caption>...</caption><thead>...</thead><tbody>...</tbody></table></div>.
+- Với Tài liệu tham khảo (References): giữ nguyên tên tác giả, năm, tiêu đề bài báo gốc và link DOI/URL chuẩn quốc tế trong <div class="references-section"><h2>${langCfg.referencesLabel}</h2><ol class="references-list" start="1"><li value="1">...</li></ol></div>.
+${this.customPrompt ? `\nCHỈ THỊ BỔ SUNG TỪ NGƯỜI DÙNG:\n${this.customPrompt}` : ''}
+${qaCorrectionNotes ? `\nLẦN SỬA QA BẮT BUỘC — Hãy sửa triệt để các lỗi sau:\n${qaCorrectionNotes}\n` : ''}
 Trả về mã HTML trực tiếp, không bọc trong Markdown code fence (\`\`\`html).`;
   }
 
@@ -5116,16 +5445,17 @@ Trả về mã HTML trực tiếp, không bọc trong Markdown code fence (\`\`\
   async requestGeminiTranslation(chunk, mode, sourceText, onText, pageNumbers = this.getChunkPageNumbers(chunk), model = this.selectedModel, qaFeedback = []) {
     const parts = [];
     const pageList = pageNumbers.join(', ');
+    const langCfg = this.getTargetLangConfig();
     if (mode === 'pdf') {
       const subPdfBase64 = await this.extractPdfChunkBase64(chunk.startPage, chunk.endPage);
       parts.push({ inlineData: { mimeType: 'application/pdf', data: subPdfBase64 } });
       parts.push({
-        text: `Dịch đầy đủ 100% các trang nguồn ${pageList} sang tiếng Việt theo đúng cấu trúc <section class="source-page" data-source-page="N">.
-Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang để bạn đối chiếu không bỏ sót bất kỳ đoạn văn, cột văn bản hay chú thích nào, đồng thời hãy nhìn trực tiếp trang PDF đính kèm để lấy tọa độ data-bbox cho các Hình/Biểu đồ và lập bảng dịch chi tiết <table class="figure-translation-table"> ngay bên dưới mỗi hình:\n\n--- VĂN BẢN NGUỒN ĐỐI CHIẾU ĐỘ PHỦ ---\n${sourceText}`
+        text: `Dịch đầy đủ 100% các trang nguồn ${pageList} sang ${langCfg.name} (${langCfg.nativeName}) theo đúng cấu trúc <section class="source-page" data-source-page="N">.
+Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang để bạn đối chiếu không bỏ sót bất kỳ đoạn văn, cột văn bản hay chú thích nào, đồng thời hãy nhìn trực tiếp trang PDF đính kèm để lấy tọa độ data-bbox cho các Hình/Biểu đồ:\n\n--- VĂN BẢN NGUỒN ĐỐI CHIẾU ĐỘ PHỦ ---\n${sourceText}`
       });
     } else {
       parts.push({
-        text: `Dịch đầy đủ 100% lớp văn bản đã trích xuất của các trang ${pageList} sang tiếng Việt. Các marker [[SOURCE_PAGE_N]] là ranh giới bắt buộc; không tóm tắt, không để sót câu tiếng Anh nào và không trộn trang.\n\n--- NGUỒN ---\n${sourceText}`
+        text: `Dịch đầy đủ 100% lớp văn bản đã trích xuất của các trang ${pageList} sang ${langCfg.name} (${langCfg.nativeName}). Các marker [[SOURCE_PAGE_N]] là ranh giới bắt buộc; không tóm tắt, không để sót câu nào và không trộn trang.\n\n--- NGUỒN ---\n${sourceText}`
       });
     }
 
@@ -5314,7 +5644,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       'paper-cover-meta', 'paper-figure', 'figure-wrapper', 'figure-image-slot', 'source-table-image',
       'figure-caption', 'figure-label-overlays', 'figure-label-overlay',
       'figure-translation-box', 'figure-translation-header', 'figure-translation-table',
-      'fig-comp-cell', 'fig-src-cell', 'fig-vi-cell',
+      'fig-comp-cell', 'fig-src-cell', 'fig-vi-cell', 'fig-labels-inline', 'fig-labels',
+      'auto-doc-toc-box', 'toc-level-h2', 'toc-level-h3',
       'translated-diagram', 'diagram-section', 'diagram-title', 'diagram-flow', 'diagram-box', 'diagram-arrow',
       'table-scroll', 'table-caption', 'page-footnotes', 'consolidated-footnotes', 'footnotes-title', 'footnote-item',
       'footnote-link', 'footnote-backref', 'citation-link', 'reference-number-link',
@@ -5611,11 +5942,14 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         figure.querySelector('.figure-translation-table tbody tr')
         || figure.querySelector('.translated-diagram')
         || figure.querySelector('.figure-labels-list li')
+        || figure.querySelector('.fig-labels-inline')
+        || figure.querySelector('.fig-labels')
+        || (figure.querySelector('figcaption')?.textContent || '').trim().length >= 12
       );
       return sourceLabels.length >= 2 && !hasTranslationTable;
     });
     if (figureMissingTranslatedLabels) {
-      return { passed: false, code: 'FIGURE_LABELS_MISSING', message: 'hình/biểu đồ có chữ nhưng chưa có bảng dịch thành phần tiếng Việt bên dưới', lengthRatio };
+      return { passed: false, code: 'FIGURE_LABELS_MISSING', message: 'hình/biểu đồ chưa có chú thích hoặc dòng dịch nhãn hình', lengthRatio };
     }
 
     const isReferencePage = /\breferences\b/i.test(sourceText) || Boolean(structureTemplate.content.querySelector('.references-section'));
@@ -5645,7 +5979,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       return { passed: false, code: 'EXCESSIVE_OUTPUT', message: `độ dài bất thường ${Math.round(lengthRatio * 100)}%`, lengthRatio };
     }
 
-    // Strict Vietnamese translation check on non-reference prose (fixes the old sourceTokens.length >= 25 bypass bug!)
+    // Strict target language check on non-reference prose (only enforce Vietnamese diacritics when targetLanguage === 'vi')
     const nonRefTemplate = document.createElement('template');
     nonRefTemplate.innerHTML = html;
     nonRefTemplate.content.querySelectorAll('.references-section, .source-page-toolbar, .authors-block, .fig-src-cell').forEach(el => el.remove());
@@ -5653,14 +5987,14 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const vnDiacriticsRegex = /[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/gi;
     const nonRefVnMarks = (nonRefProseText.match(vnDiacriticsRegex) || []).length;
 
-    if (nonRefProseText.length >= 300 && nonRefVnMarks < Math.max(12, Math.floor(nonRefProseText.length * 0.025))) {
+    if (this.targetLanguage === 'vi' && nonRefProseText.length >= 300 && nonRefVnMarks < Math.max(12, Math.floor(nonRefProseText.length * 0.025))) {
       return { passed: false, code: 'NOT_VIETNAMESE', message: 'nội dung văn bản chưa được dịch sang tiếng Việt', lengthRatio };
     }
 
-    // Paragraph-by-paragraph check to catch "dịch 1 nửa, còn lại giữ nguyên tiếng Anh"
+    // Paragraph-by-paragraph check to catch "dịch 1 nửa, còn lại giữ nguyên tiếng Anh" (when targetLanguage !== 'en')
     const englishStopwordsRegex = /\b(the|and|that|with|from|this|which|their|have|been|were|would|could|should|between|through|however|therefore|because|while|where|when|into|under|over|after|before|during|within|without|furthermore|moreover|specifically|respectively|experiments|performance)\b/gi;
     const proseBlocks = [...nonRefTemplate.content.querySelectorAll('p, li, figcaption')];
-    const untranslatedBlocks = proseBlocks.filter(block => {
+    const untranslatedBlocks = this.targetLanguage === 'en' ? [] : proseBlocks.filter(block => {
       // Strip URLs, DOIs, and inline LaTeX before checking language
       const cleanBlockText = (block.textContent || '')
         .replace(/https?:\/\/\S+/g, ' ')
@@ -5668,10 +6002,13 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         .replace(/\s+/g, ' ')
         .trim();
       if (cleanBlockText.length < 110) return false;
-      const vnCount = (cleanBlockText.match(vnDiacriticsRegex) || []).length;
       const enStopwordCount = (cleanBlockText.match(englishStopwordsRegex) || []).length;
-      const vnDensity = vnCount / cleanBlockText.length;
-      return vnDensity < 0.012 && enStopwordCount >= 6;
+      if (this.targetLanguage === 'vi') {
+        const vnCount = (cleanBlockText.match(vnDiacriticsRegex) || []).length;
+        const vnDensity = vnCount / cleanBlockText.length;
+        return vnDensity < 0.012 && enStopwordCount >= 6;
+      }
+      return enStopwordCount >= 9;
     });
 
     if (untranslatedBlocks.length > 0) {
@@ -7185,41 +7522,114 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
 
     this.cleanAndStitchProseInContainer(fullExportContainer);
     const allContent = fullExportContainer.innerHTML;
+    const langCfg = this.getTargetLangConfig();
 
     const fullHtml = `<!DOCTYPE html>
-<html lang="vi">
+<html lang="${langCfg.code}">
 <head>
   <meta charset="UTF-8">
-  <title>${title} — Bản dịch tiếng Việt</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title} — ${langCfg.paneTitle}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lexend:wght@300;400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Manrope:wght@400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:ital,wght@0,400;0,600;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Work+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
   <style>
+    :root {
+      --rs-bg: #fafaf9;
+      --rs-surface: #ffffff;
+      --rs-text: ${exportBodyColor};
+      --rs-heading: ${exportHeadingColor};
+      --rs-muted: #475569;
+      --rs-border: #e2e8f0;
+      --rs-accent: #1e3a8a;
+    }
+    body[data-theme="sepia"] {
+      --rs-bg: #f4ecd8;
+      --rs-surface: #fbf7ec;
+      --rs-text: #3b2f24;
+      --rs-heading: #231911;
+      --rs-muted: #6b5643;
+      --rs-border: #d9ceb4;
+      --rs-accent: #b45309;
+    }
+    body[data-theme="navy"] {
+      --rs-bg: #0b1528;
+      --rs-surface: #13223b;
+      --rs-text: #e2e8f0;
+      --rs-heading: #ffffff;
+      --rs-muted: #94a3b8;
+      --rs-border: rgba(251, 191, 36, 0.22);
+      --rs-accent: #fbbf24;
+    }
     html { scroll-behavior: smooth; }
     body {
       font-family: ${bodyCss};
-      max-width: 940px;
+      max-width: 840px;
       margin: 0 auto;
-      padding: 3rem 1.5rem;
-      background: #fafafa;
-      color: ${exportBodyColor};
+      padding: 1.5rem 1.5rem 3.5rem;
+      background: var(--rs-bg);
+      color: var(--rs-text);
       line-height: 1.68;
       font-size: ${exportFontSize}px;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    p, li { font-family: ${bodyCss}; font-size: ${exportFontSize}px; color: ${exportBodyColor}; }
-    h1, h2, h3, h4, .abstract-title, .callout-title { font-family: ${headingCss}; color: ${exportHeadingColor}; }
+    /* Reader Shell Top Toolbar */
+    .rs-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      margin-bottom: 1.5rem;
+      background: var(--rs-surface);
+      border: 1px solid var(--rs-border);
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      font-family: ${headingCss};
+      font-size: 13px;
+    }
+    .rs-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--rs-heading);
+    }
+    .rs-brand span { color: #d97706; }
+    .rs-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .rs-btn {
+      cursor: pointer;
+      background: var(--rs-bg);
+      color: var(--rs-text);
+      border: 1px solid var(--rs-border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .rs-btn:hover, .rs-btn.active {
+      background: var(--rs-accent);
+      color: #ffffff;
+      border-color: var(--rs-accent);
+    }
+    body[data-theme="navy"] .rs-btn.active { color: #0f172a; }
+    p, li { font-family: ${bodyCss}; font-size: ${exportFontSize}px; color: var(--rs-text); }
+    h1, h2, h3, h4, .abstract-title, .callout-title { font-family: ${headingCss}; color: var(--rs-heading); }
     .paper-journal-meta {
       font-family: ${headingCss};
       font-size: ${Math.max(11, Math.round(exportFontSize * 0.76))}px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--rs-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
       margin: 0 0 0.5rem 0;
       padding-bottom: 0.35rem;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--rs-border);
     }
     .paper-doi-line {
       display: block;
@@ -7229,19 +7639,52 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       font-weight: 500;
       text-transform: none;
       letter-spacing: 0.01em;
-      color: #475569;
+      color: var(--rs-muted);
     }
-    .paper-doi-line a { color: #4f46e5; text-decoration: none; }
-    h1 { font-size: ${this.h1Size}px; line-height: 1.24; color: ${exportHeadingColor}; margin: 0.8rem 0 1rem; }
-    h2 { font-size: ${this.h2Size}px; line-height: 1.3; color: ${exportHeadingColor}; margin: 1.5rem 0 0.8rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.4rem; }
-    h3 { font-size: ${this.h3Size}px; line-height: 1.35; color: ${exportHeadingColor}; margin: 1.2rem 0 0.6rem; }
-    p { margin-bottom: 1.2rem; text-align: justify; }
+    .paper-doi-line a { color: var(--rs-accent); text-decoration: none; }
+    h1 { font-size: ${this.h1Size}px; line-height: 1.24; color: var(--rs-heading); margin: 0.8rem 0 1rem; }
+    h2 { font-size: ${this.h2Size}px; line-height: 1.3; color: var(--rs-heading); margin: 1.5rem 0 0.8rem; border-bottom: 2px solid var(--rs-border); padding-bottom: 0.4rem; }
+    h3 { font-size: ${this.h3Size}px; line-height: 1.35; color: var(--rs-heading); margin: 1.2rem 0 0.6rem; }
+    p { margin-bottom: 1.15rem; text-align: justify; }
     .term-vi { font-weight: 700; color: ${exportTermViColor}; background-color: ${exportTermViBg}; padding: ${exportTermViPad}; border-radius: 4px; }
+    body[data-theme="navy"] .term-vi { color: #fde68a; }
     .term-gloss { color: ${exportTermEnColor}; }
+    body[data-theme="navy"] .term-gloss, body[data-theme="navy"] .term-en, body[data-theme="navy"] .term-explain { color: #94a3b8; }
     .term-en { font-weight: 700; color: ${exportTermEnColor}; background-color: ${exportTermEnBg}; padding: ${exportTermEnPad}; border-radius: 4px; }
     .term-explain { font-style: italic; font-weight: 400; color: ${exportTermExplainColor}; background-color: ${exportTermExplainBg}; padding: ${exportTermExplainPad}; border-radius: 4px; }
+    .auto-doc-toc-box {
+      background: var(--rs-surface);
+      border: 1px solid var(--rs-border);
+      border-left: 4px solid var(--rs-accent);
+      border-radius: 8px;
+      padding: 0.85rem 1.2rem;
+      margin: 1.1rem 0 1.6rem 0;
+      font-family: ${headingCss};
+      font-size: ${Math.max(13, Math.round(exportFontSize * 0.9))}px;
+    }
+    .auto-doc-toc-box summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--rs-heading);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .auto-doc-toc-box ul { margin: 0.65rem 0 0 0; padding-left: 1.2rem; }
+    .auto-doc-toc-box li { margin: 0.28rem 0; line-height: 1.45; }
+    .auto-doc-toc-box li.toc-level-h3 { margin-left: 1.1rem; font-size: 0.93em; }
+    .auto-doc-toc-box a { color: var(--rs-text); text-decoration: none; }
+    .auto-doc-toc-box a:hover { color: var(--rs-accent); text-decoration: underline; }
+    .fig-labels-inline {
+      display: block;
+      margin-top: 0.45rem;
+      padding-top: 0.4rem;
+      border-top: 1px dashed var(--rs-border);
+      font-style: italic;
+      color: var(--rs-muted);
+    }
     .citation-link, .footnote-link, .footnote-backref, .reference-number-link {
-      color: #4f46e5;
+      color: var(--rs-accent);
       text-decoration: none;
       font-weight: 600;
       cursor: pointer;
@@ -7250,14 +7693,13 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       transition: background-color 0.15s ease, color 0.15s ease;
     }
     .citation-link:hover, .footnote-link:hover, .footnote-backref:hover, .reference-number-link:hover {
-      background: rgba(79, 70, 229, 0.12);
-      color: #3730a3;
+      background: rgba(29, 78, 216, 0.12);
       text-decoration: underline;
     }
     .footnote-backref { margin-left: 4px; font-size: 0.9em; }
     @keyframes targetPulse {
-      0% { background-color: rgba(99, 102, 241, 0.28); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18); }
-      100% { background-color: transparent; box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+      0% { background-color: rgba(217, 119, 6, 0.28); box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.18); }
+      100% { background-color: transparent; box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
     }
     .target-highlight-pulse, :target {
       animation: targetPulse 2.2s ease-out;
@@ -7269,62 +7711,66 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       bottom: 24px;
       right: 24px;
       z-index: 9999;
-      background: #4f46e5;
+      background: #1e3a8a;
       color: #ffffff;
-      border: none;
+      border: 1px solid rgba(251, 191, 36, 0.4);
       border-radius: 999px;
       padding: 10px 18px;
       font-family: ${headingCss};
       font-size: 13px;
       font-weight: 600;
-      box-shadow: 0 10px 25px rgba(79, 70, 229, 0.35);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
       cursor: pointer;
       display: none;
       align-items: center;
       gap: 6px;
     }
-    .citation-return-pill:hover { background: #4338ca; }
-    .authors-block { width: 100%; margin: 1rem 0 1.5rem; padding: 0.65rem 0; border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 0.45rem; }
+    .citation-return-pill:hover { background: #172554; }
+    .authors-block { width: 100%; margin: 1rem 0 1.5rem; padding: 0.65rem 1rem; background: var(--rs-surface); border-left: 3px solid var(--rs-accent); border-radius: 6px; display: flex; flex-direction: column; gap: 0.45rem; }
     .author-row { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; column-gap: 1.25rem; row-gap: 0.25rem; padding: 3px 0; font-size: ${Math.max(12, Math.round(exportFontSize * 0.88))}px; }
-    .author-name { font-weight: 700; color: ${exportHeadingColor}; white-space: nowrap; flex-shrink: 0; }
-    .author-affil { color: #64748b; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; flex: 1 1 260px; }
+    .author-name { font-weight: 700; color: var(--rs-heading); white-space: nowrap; flex-shrink: 0; }
+    .author-affil { color: var(--rs-muted); font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; flex: 1 1 260px; }
+    .abstract-box { background: var(--rs-surface); border-top: 1.5px solid var(--rs-border); border-bottom: 1.5px solid var(--rs-border); padding: 1rem 1.35rem; margin: 1.1rem 0 1.5rem; border-radius: 6px; }
+    .abstract-title { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; text-align: center; margin-bottom: 0.5rem; }
     .book-section, .source-page { margin: 0; padding: 0; }
     .source-page::before, .source-page-toolbar, .figure-action-bar { display: none !important; }
     .layout-2col, .book-columns-2 { display: block; width: 100%; margin: 0.85rem 0; }
-    .page-footnotes { margin-top: 1.1rem; padding-top: 0.5rem; border-top: 1px solid #cbd5e1; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; color: #475569; }
-    .page-footnotes p { font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; margin-bottom: 0.35rem; color: #475569; }
-    .consolidated-footnotes { margin: 1.6rem 0 1.2rem; padding: 0.9rem 1.15rem; background: #f8fafc; border-top: 2px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; border-radius: 6px; }
-    .footnotes-title { font-family: ${headingCss}; font-size: ${Math.max(13, Math.round(exportFontSize * 0.92))}px; font-weight: 700; color: #1e293b; margin: 0 0 0.55rem 0; }
+    .page-footnotes { margin-top: 1.1rem; padding-top: 0.5rem; border-top: 1px solid var(--rs-border); font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; color: var(--rs-muted); }
+    .page-footnotes p { font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; margin-bottom: 0.35rem; color: var(--rs-muted); }
+    .consolidated-footnotes { margin: 1.6rem 0 1.2rem; padding: 0.9rem 1.15rem; background: var(--rs-surface); border-top: 2px solid var(--rs-border); border-bottom: 1px solid var(--rs-border); border-radius: 6px; }
+    .footnotes-title { font-family: ${headingCss}; font-size: ${Math.max(13, Math.round(exportFontSize * 0.92))}px; font-weight: 700; color: var(--rs-heading); margin: 0 0 0.55rem 0; }
     .references-continuation h2, .references-continuation h3 { display: none; }
-    @media (max-width: 768px) { .reference-entries { column-count: 1; } .author-row { flex-direction: column; gap: 0.2rem; } }
-    .callout { background: #f8fafc; border-left: 4px solid #6366f1; padding: 1.2rem; border-radius: 8px; margin: 1.5rem 0; }
-    .callout-title { font-weight: 700; margin-bottom: 0.5rem; color: #4338ca; }
+    @media screen and (max-width: 768px) { .reference-entries { column-count: 1; } .author-row { flex-direction: column; gap: 0.2rem; } }
+    .callout { background: var(--rs-surface); border-left: 4px solid var(--rs-accent); padding: 1.2rem; border-radius: 8px; margin: 1.5rem 0; }
+    .callout-title { font-weight: 700; margin-bottom: 0.5rem; color: var(--rs-heading); }
     .table-scroll { width: 100%; max-width: 100%; overflow-x: auto; margin: 1.2rem 0; }
-    .table-scroll table, table { width: 100%; border-collapse: collapse; margin: 0; border-top: 2px solid #0f172a; border-bottom: 2px solid #0f172a; font-family: ${bodyCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; }
-    caption.table-caption { caption-side: top; text-align: left; font-family: ${headingCss}; font-size: ${Math.max(12, Math.round(exportFontSize * 0.88))}px; font-weight: 700; color: ${exportHeadingColor}; padding: 0 0 8px 0; line-height: 1.4; }
-    th { font-family: ${headingCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; padding: 9px 12px; text-align: left; font-weight: 700; border-bottom: 1.5px solid #0f172a; }
-    td { font-family: ${bodyCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; vertical-align: top; overflow-wrap: anywhere; }
-    .paper-figure, .figure-wrapper { margin: 2rem 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .table-scroll table, table { width: 100%; border-collapse: collapse; margin: 0; border-top: 2px solid var(--rs-heading); border-bottom: 2px solid var(--rs-heading); font-family: ${bodyCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; }
+    caption.table-caption { caption-side: top; text-align: left; font-family: ${headingCss}; font-size: ${Math.max(12, Math.round(exportFontSize * 0.88))}px; font-weight: 700; color: var(--rs-heading); padding: 0 0 8px 0; line-height: 1.4; }
+    th { font-family: ${headingCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; padding: 9px 12px; text-align: left; font-weight: 700; border-bottom: 1.5px solid var(--rs-heading); color: var(--rs-heading); }
+    td { font-family: ${bodyCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; padding: 8px 12px; border-bottom: 1px solid var(--rs-border); vertical-align: top; overflow-wrap: anywhere; }
+    .paper-figure, .figure-wrapper { margin: 2rem 0; background: var(--rs-surface); border: 1px solid var(--rs-border); border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .figure-image-slot { width: 100%; display: flex; justify-content: center; margin-bottom: 1rem; }
     .cropped-figure-stage { position: relative; width: 100%; line-height: 0; }
-    .original-cropped-figure { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 4px; }
+    .original-cropped-figure { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 4px; cursor: zoom-in; }
     .paper-figure > .figure-label-overlays, .figure-wrapper > .figure-label-overlays, .figure-label-overlay-layer, .translated-figure-label { display: none !important; }
-    figcaption, .figure-caption { font-family: ${captionCss}; font-style: ${captionStyle}; font-size: ${this.captionSize}px; color: #334155; line-height: 1.6; text-align: justify; margin: 0.8rem 0; }
-    figcaption strong { font-style: normal; }
-    .figure-translation-box { margin-top: 0.9rem; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #ffffff; }
-    .figure-translation-header { font-family: ${headingCss}; padding: 8px 14px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; font-weight: 700; color: #1e293b; }
+    figcaption, .figure-caption { font-family: ${captionCss}; font-style: ${captionStyle}; font-size: ${this.captionSize}px; color: var(--rs-muted); line-height: 1.6; text-align: justify; margin: 0.8rem 0; }
+    figcaption strong { font-style: normal; color: var(--rs-heading); }
+    .figure-translation-box { margin-top: 0.9rem; border: 1px solid var(--rs-border); border-radius: 8px; overflow: hidden; background: var(--rs-surface); }
+    .figure-translation-header { font-family: ${headingCss}; padding: 8px 14px; background: rgba(148,163,184,0.12); border-bottom: 1px solid var(--rs-border); font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; font-weight: 700; color: var(--rs-heading); }
     .figure-translation-table { width: 100%; border-collapse: collapse; font-size: ${Math.max(11, Math.round(exportFontSize * 0.8))}px; line-height: 1.45; }
-    .figure-translation-table th { background: #f8fafc; color: #334155; font-weight: 700; padding: 7px 10px; border-bottom: 1.5px solid #cbd5e1; font-size: ${Math.max(11, Math.round(exportFontSize * 0.8))}px; }
-    .figure-translation-table td { padding: 7px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; font-size: ${Math.max(11, Math.round(exportFontSize * 0.8))}px; }
-    .figure-translation-table tbody tr:nth-child(even) { background: #f8fafc; }
-    .fig-comp-cell { width: 22%; font-weight: 600; color: #334155; }
-    .fig-src-cell { width: 32%; color: #475569; font-family: monospace; }
-    .fig-vi-cell { width: 46%; color: #0f172a; font-weight: 500; }
+    .figure-translation-table th { padding: 7px 10px; border-bottom: 1.5px solid var(--rs-border); font-size: ${Math.max(11, Math.round(exportFontSize * 0.8))}px; }
+    .figure-translation-table td { padding: 7px 10px; border-bottom: 1px solid var(--rs-border); vertical-align: top; font-size: ${Math.max(11, Math.round(exportFontSize * 0.8))}px; }
+    .fig-comp-cell { width: 22%; font-weight: 600; }
+    .fig-src-cell { width: 32%; font-family: monospace; }
+    .fig-vi-cell { width: 46%; font-weight: 500; }
     .references-section, .references-list, .references-list li, .reference-entries, .reference-entry { font-size: ${Math.max(11, Math.round(exportFontSize * 0.78))}px; line-height: 1.35; }
     .reference-entries { column-count: 1; }
     .reference-entry { position: relative; padding-left: 2.35rem; margin: 0 0 0.42rem; page-break-inside: avoid; overflow-wrap: anywhere; }
     .reference-number { position: absolute; top: 0; left: 0; width: 2rem; font-variant-numeric: tabular-nums; text-align: right; }
     .reference-text { display: inline; }
+    .rs-lightbox { position: fixed; inset: 0; z-index: 99999; background: rgba(11, 21, 40, 0.92); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+    .rs-lightbox.open { display: flex; }
+    .rs-lightbox img { max-width: 95vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 12px 36px rgba(0,0,0,0.5); object-fit: contain; }
     @media print {
       @page {
         size: A4;
@@ -7336,7 +7782,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         @bottom-center { content: ""; }
         @bottom-right { content: ""; }
       }
-      body { max-width: none; margin: 0; padding: 0; background: #fff; color: ${exportBodyColor}; font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; line-height: 1.44; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { max-width: none !important; margin: 0; padding: 0; background: #fff !important; color: ${exportBodyColor} !important; font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; line-height: 1.44; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .rs-toolbar, .rs-lightbox, .citation-return-pill { display: none !important; }
       p, li { font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; color: ${exportBodyColor}; }
       h1 { font-size: ${+(this.h1Size * 0.72).toFixed(2)}pt; color: ${exportHeadingColor}; }
       h2 { font-size: ${+(this.h2Size * 0.72).toFixed(2)}pt; color: ${exportHeadingColor}; }
@@ -7346,7 +7793,6 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       .term-en { font-weight: 700; color: ${exportTermEnColor}; background-color: ${exportTermEnBg}; padding: ${exportTermEnPad}; }
       .term-explain { font-style: italic; font-weight: 400; color: ${exportTermExplainColor}; background-color: ${exportTermExplainBg}; padding: ${exportTermExplainPad}; }
       .citation-link, .footnote-link, .footnote-backref, .reference-number-link { color: #1d4ed8; text-decoration: none; }
-      .citation-return-pill { display: none !important; }
       .layout-2col, .book-columns-2 { display: block; width: 100%; margin: 0.35rem 0; }
       .table-scroll { overflow: visible; margin: 0.45rem 0; }
       .table-scroll table, table, th, td, .figure-translation-table, .figure-translation-table th, .figure-translation-table td { width: 100%; min-width: 0; font-size: ${+(exportFontSize * 0.72 * 0.82).toFixed(2)}pt; line-height: 1.32; }
@@ -7370,12 +7816,58 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
   </style>
 </head>
 <body>
+  <div class="rs-toolbar" role="toolbar" aria-label="Tùy chọn đọc">
+    <div class="rs-brand"><span>♐</span> LayoutTrans AI · <small style="font-weight:500; opacity:0.8;">Kayvie Nguyen</small></div>
+    <div class="rs-controls">
+      <button type="button" class="rs-btn" id="rsWidthDec" title="Thu gọn độ rộng trang">Thu gọn −</button>
+      <button type="button" class="rs-btn" id="rsWidthVal" title="Đặt lại độ rộng mặc định">840px</button>
+      <button type="button" class="rs-btn" id="rsWidthInc" title="Mở rộng độ rộng trang">Mở rộng +</button>
+      <button type="button" class="rs-btn active" data-rs-theme="light">☀️ Sáng</button>
+      <button type="button" class="rs-btn" data-rs-theme="sepia">📜 Sepia</button>
+      <button type="button" class="rs-btn" data-rs-theme="navy">♐ Navy</button>
+      <button type="button" class="rs-btn" id="rsPrintBtn">🖨️ In / PDF</button>
+    </div>
+  </div>
   ${allContent}
   <button type="button" id="citationReturnPill" class="citation-return-pill">↩ Quay lại vị trí đọc</button>
+  <div id="rsLightbox" class="rs-lightbox"><img id="rsLightboxImg" alt=""></div>
   <script>
     (function() {
       var returnPill = document.getElementById('citationReturnPill');
       var lastReturnEl = null;
+      var curWidth = 840;
+      var wVal = document.getElementById('rsWidthVal');
+      var wDec = document.getElementById('rsWidthDec');
+      var wInc = document.getElementById('rsWidthInc');
+      function setW(w) {
+        curWidth = Math.max(540, Math.min(1360, w));
+        document.body.style.maxWidth = curWidth + 'px';
+        if (wVal) wVal.textContent = curWidth + 'px';
+      }
+      if (wDec) wDec.addEventListener('click', function() { setW(curWidth - 40); });
+      if (wInc) wInc.addEventListener('click', function() { setW(curWidth + 40); });
+      if (wVal) wVal.addEventListener('click', function() { setW(840); });
+      document.querySelectorAll('[data-rs-theme]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var t = btn.getAttribute('data-rs-theme');
+          if (t === 'light') document.body.removeAttribute('data-theme');
+          else document.body.setAttribute('data-theme', t);
+          document.querySelectorAll('[data-rs-theme]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+        });
+      });
+      var pBtn = document.getElementById('rsPrintBtn');
+      if (pBtn) pBtn.addEventListener('click', function() { window.print(); });
+      var lb = document.getElementById('rsLightbox');
+      var lbImg = document.getElementById('rsLightboxImg');
+      if (lb && lbImg) {
+        document.querySelectorAll('figure img').forEach(function(img) {
+          img.addEventListener('click', function() {
+            lbImg.src = img.src;
+            lb.classList.add('open');
+          });
+        });
+        lb.addEventListener('click', function() { lb.classList.remove('open'); });
+      }
       function pulseTarget(el) {
         if (!el) return;
         el.classList.remove('target-highlight-pulse');
@@ -7781,11 +8273,11 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     if (this.apiKey) {
       this.apiKeyStatusDot.classList.add('connected');
       this.apiKeyStatusDot.title = 'Đã kết nối Gemini API';
-      if (this.apiKeyStatusText) this.apiKeyStatusText.textContent = 'Đã kết nối Key';
+      if (this.apiKeyStatusText) this.apiKeyStatusText.textContent = 'Key OK';
     } else {
       this.apiKeyStatusDot.classList.remove('connected');
       this.apiKeyStatusDot.title = 'Chưa thiết lập API Key';
-      if (this.apiKeyStatusText) this.apiKeyStatusText.textContent = 'Chưa có Key';
+      if (this.apiKeyStatusText) this.apiKeyStatusText.textContent = 'Nhập Key';
     }
   }
 
@@ -7831,13 +8323,13 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
   }
 
   loadSavedTheme() {
-    const savedTheme = localStorage.getItem('layouttrans_theme') || 'dark';
+    const savedTheme = localStorage.getItem('layouttrans_theme') || 'navy-star';
     this.setTheme(savedTheme, false);
   }
 
   setTheme(themeName, notify = true) {
-    const validThemes = ['light', 'sepia', 'sage', 'nordic', 'rose', 'dark', 'oled'];
-    const theme = validThemes.includes(themeName) ? themeName : 'dark';
+    const validThemes = ['navy-star', 'light', 'sepia', 'sage', 'nordic', 'rose', 'dark', 'oled'];
+    const theme = validThemes.includes(themeName) ? themeName : 'navy-star';
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('layouttrans_theme', theme);
     if (this.quickThemeSelector) {
@@ -7849,6 +8341,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     this.updateThemeIcons(theme);
     if (notify) {
       const labels = {
+        'navy-star': '♐ Navy Nhân Mã',
         light: '☀️ Sáng chuẩn',
         sepia: '📜 Giấy ấm Sepia',
         sage: '🍵 Xanh Trà dịu mắt',
@@ -7862,9 +8355,9 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
   }
 
   toggleTheme() {
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-    const isDarkish = currentTheme === 'dark' || currentTheme === 'oled';
-    this.setTheme(isDarkish ? 'light' : 'dark');
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'navy-star';
+    const isDarkish = currentTheme === 'navy-star' || currentTheme === 'dark' || currentTheme === 'oled';
+    this.setTheme(isDarkish ? 'light' : 'navy-star');
   }
 
   toggleCleanReadingMode(forceState = undefined) {
@@ -7886,8 +8379,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
   }
 
   updateThemeIcons(theme) {
-    const isDarkish = theme === 'dark' || currentThemeIsDark(theme);
-    function currentThemeIsDark(t) { return t === 'dark' || t === 'oled'; }
+    const isDarkish = theme === 'navy-star' || theme === 'dark' || theme === 'oled';
     if (this.themeIconDark && this.themeIconLight) {
       this.themeIconDark.style.display = isDarkish ? 'block' : 'none';
       this.themeIconLight.style.display = isDarkish ? 'none' : 'block';
@@ -8270,8 +8762,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       const rpdLimit = bucket.rpd || bucket.rpdLimit || 20;
       const entry = this.quotaState?.buckets?.[bucket.bucketId] || { usedToday: 0 };
       const remaining = Math.max(0, rpdLimit - (entry.usedToday || 0));
-      const baseClean = opt.dataset.baseText.replace(/\s*—\s*Còn\s+\d+\/\d+\s*lượt.*$/i, '');
-      opt.textContent = `${baseClean} — Còn ${remaining}/${rpdLimit} lượt`;
+      const baseClean = opt.dataset.baseText.replace(/\s*(?:—\s*Còn\s+\d+\/\d+\s*lượt.*|\(\d+\/\d+\))$/i, '');
+      opt.textContent = `${baseClean} (${remaining}/${rpdLimit})`;
     });
   }
 

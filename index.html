@@ -27,7 +27,7 @@
   <!-- Docx.js for exporting to Word -->
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=2.0.0">
+  <link rel="stylesheet" href="style.css?v=3.0.0">
 </head>
 <body>
   <!-- Floating Exit Clean Mode Pill (Visible when Clean Reading Mode is active) -->
@@ -38,18 +38,33 @@
   <!-- Header / Navigation Bar -->
   <header class="app-header">
     <div class="header-brand" id="headerBrandHome" style="cursor:pointer;" title="Về Trang chủ & Kệ sách nghiên cứu">
-      <div class="brand-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
-          <path d="M6 6h10"/>
-          <path d="M6 10h10"/>
-          <path d="M6 14h6"/>
-          <path d="m14 18 3-3 3 3"/>
+      <div class="brand-icon sagittarius-constellation-icon">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Constellation connecting lines -->
+          <path d="M7 29L28 8M28 8H18M28 8V18M11 17L19 25" stroke="url(#sagGoldGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 22C10 13 17 8 26 8" stroke="rgba(251, 191, 36, 0.45)" stroke-width="1.3" stroke-dasharray="2 2"/>
+          <!-- Constellation stars -->
+          <circle cx="28" cy="8" r="2.6" fill="#FDE68A"/>
+          <circle cx="15" cy="21" r="2.1" fill="#FBBF24"/>
+          <circle cx="7" cy="29" r="1.9" fill="#F59E0B"/>
+          <circle cx="11" cy="17" r="1.7" fill="#FDE68A"/>
+          <circle cx="19" cy="25" r="1.7" fill="#FDE68A"/>
+          <circle cx="8" cy="10" r="1.1" fill="#93C5FD"/>
+          <defs>
+            <linearGradient id="sagGoldGrad" x1="6" y1="30" x2="29" y2="7" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#93C5FD"/>
+              <stop offset="50%" stop-color="#FBBF24"/>
+              <stop offset="100%" stop-color="#FEF08A"/>
+            </linearGradient>
+          </defs>
         </svg>
       </div>
-      <div>
-        <h1 class="brand-title">LayoutTrans <span>AI</span></h1>
-        <p class="brand-subtitle">Dịch đối chiếu theo trang & kiểm định độ phủ</p>
+      <div class="brand-text-col">
+        <div class="brand-title-row">
+          <h1 class="brand-title">LayoutTrans <span>AI</span></h1>
+          <span class="brand-sign">♐</span>
+        </div>
+        <p class="brand-subtitle">Academic Studio <span class="brand-dot">·</span> <span class="brand-author">Kayvie Nguyen</span></p>
       </div>
     </div>
 
@@ -60,140 +75,168 @@
         <span id="libraryCountBadge" class="library-badge-count" style="display:none;">0</span>
       </button>
       <button class="view-btn active" id="viewSplitBtn" title="Xem song song đối chiếu">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>
         <span>Song song</span>
       </button>
-      <button class="view-btn" id="viewTransBtn" title="Chỉ xem bản dịch tiếng Việt">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <button class="view-btn" id="viewTransBtn" title="Chỉ xem bản dịch">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         <span>Bản dịch</span>
       </button>
       <button class="view-btn" id="viewOrigBtn" title="Chỉ xem bản gốc PDF">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         <span>Bản gốc</span>
+      </button>
+      <button class="view-btn active" id="syncScrollBtn" title="Bật/Tắt cuộn trang đồng bộ giữa 2 bên">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+        <span>Đồng bộ</span>
       </button>
     </div>
 
-    <!-- Right: Model, Settings, API Key, Exports -->
+    <!-- Right: Model, Quota, Appearance Studio, Exports, API Key -->
     <div class="header-actions">
-      <!-- Sync Scroll Toggle -->
-      <button class="icon-toggle active" id="syncScrollBtn" title="Cuộn trang đồng bộ giữa 2 bên">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
-        <span>Cuộn đồng bộ</span>
-      </button>
-
-      <!-- Model Selector -->
-      <div class="select-wrapper">
+      <!-- Model Selector (Compact single-line) -->
+      <div class="select-wrapper model-select-wrapper">
         <select id="modelSelector" title="Chọn mô hình AI dịch thuật (Tự động lưu & tự động chuyển nếu model ngừng hỗ trợ hoặc hết quota)">
-          <option value="gemini-flash-latest" selected>⚡ Gemini Flash Latest (Khuyên dùng — Tương thích mọi Key)</option>
-          <option value="gemini-3.1-flash-lite">🪶 Gemini 3.1 Flash-Lite (Siêu tốc — Quota cao nhất)</option>
-          <option value="gemini-flash-lite-latest">🪶 Gemini Flash-Lite Latest (Tự động chọn Flash-Lite khả dụng)</option>
-          <option value="gemini-2.0-flash">⚡ Gemini 2.0 Flash (Dự phòng khi 3.8 hết 20 lượt)</option>
-          <option value="gemini-2.0-flash-lite">🪶 Gemini 2.0 Flash-Lite (Dự phòng siêu tiết kiệm Quota)</option>
-          <option value="gemini-3.8-flash">🚀 Gemini 3.8 Flash (Bản mới nhất — 20 lượt/ngày Free)</option>
-          <option value="gemini-pro-latest">🧠 Gemini Pro Latest (Chuyên sâu — Học thuật)</option>
+          <option value="gemini-flash-latest" selected>⚡ Gemini Flash Latest</option>
+          <option value="gemini-3.1-flash-lite">🪶 Gemini 3.1 Flash-Lite</option>
+          <option value="gemini-flash-lite-latest">🪶 Gemini Flash-Lite Latest</option>
+          <option value="gemini-2.0-flash">⚡ Gemini 2.0 Flash</option>
+          <option value="gemini-2.0-flash-lite">🪶 Gemini 2.0 Flash-Lite</option>
+          <option value="gemini-3.8-flash">🚀 Gemini 3.8 Flash</option>
+          <option value="gemini-pro-latest">🧠 Gemini Pro Latest</option>
         </select>
       </div>
 
       <!-- Quota Live Pill Button -->
       <button class="btn btn-outline quota-header-btn" id="openQuotaModalBtn" title="Xem số lượt Quota còn lại của từng Model & đồng hồ đếm ngược">
-        <span>📊 Hạn mức</span>
-        <span id="headerQuotaBadge" class="quota-mini-badge">500 lượt</span>
+        <span>📊</span>
+        <span id="headerQuotaBadge" class="quota-mini-badge">500/500</span>
+      </button>
+
+      <!-- Appearance Studio Popover Trigger (All Typography, Themes & Text Colors right on toolbar!) -->
+      <button class="btn btn-outline appearance-header-btn" id="openAppearanceStudioBtn" title="Tùy chỉnh Giao diện màu nền, Font chữ, Cỡ chữ & Màu thuật ngữ ngay trên thanh công cụ">
+        <span>Aa 🎨 Giao diện</span>
       </button>
 
       <!-- Export Dropdown -->
       <div class="dropdown">
-        <button class="btn btn-secondary dropdown-trigger" id="exportMenuBtn">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <button class="btn btn-secondary dropdown-trigger" id="exportMenuBtn" title="Xuất tài liệu ra HTML, PDF, Word hoặc Markdown">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Xuất file</span>
         </button>
         <div class="dropdown-content" id="exportDropdown">
-          <div class="dropdown-section-heading">Bản gốc trích từ PDF</div>
-          <a href="#" id="exportSourceDocxBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="12" width="8" height="6" rx="1"/></svg>
-            <div>
-              <strong>Xuất Bản gốc Word (.docx)</strong>
-              <small>Văn bản gốc + tự động chèn hình trong bài</small>
-            </div>
-          </a>
-          <a href="#" id="exportSourceHtmlBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
-            <div>
-              <strong>Xuất Bản gốc HTML (.html)</strong>
-              <small>Văn bản gốc + hình minh họa, mở trình duyệt</small>
-            </div>
-          </a>
-          <a href="#" id="exportSourceMarkdownBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2v5H8zM13 18v-5l2 3 2-3v5"/></svg>
-            <div>
-              <strong>Xuất text gốc (.md)</strong>
-              <small>Chỉ văn bản Markdown gọn nhẹ (không chèn hình)</small>
-            </div>
-          </a>
-          <div class="dropdown-divider" role="separator"></div>
-          <div class="dropdown-section-heading">Bản dịch Tiếng Việt</div>
+          <div class="dropdown-section-heading">Bản dịch đã hoàn thiện</div>
           <a href="#" id="exportHtmlBtn">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
             <div>
-              <strong>Xuất Web HTML</strong>
-              <small>Bản đọc reflow kèm hình & bảng dịch</small>
+              <strong>Xuất Web HTML (Kèm Reader Shell)</strong>
+              <small>Có thanh Mục lục, chỉnh độ rộng & đổi màu nền</small>
+            </div>
+          </a>
+          <a href="#" id="exportPdfBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <div>
+              <strong>In / Lưu PDF chuẩn A4</strong>
+              <small>Bản in học thuật sắc nét không dính URL</small>
             </div>
           </a>
           <a href="#" id="exportDocxBtn">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
             <div>
               <strong>Xuất Word (.docx)</strong>
-              <small>Bản dịch tiếng Việt kèm hình minh họa</small>
+              <small>Bản dịch kèm hình minh họa</small>
             </div>
           </a>
-          <a href="#" id="exportPdfBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <div class="dropdown-divider" role="separator"></div>
+          <div class="dropdown-section-heading">Bản gốc trích từ PDF</div>
+          <a href="#" id="exportSourceDocxBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="12" width="8" height="6" rx="1"/></svg>
             <div>
-              <strong>In / Lưu PDF</strong>
-              <small>PDF bản dịch chuẩn A4</small>
+              <strong>Xuất Bản gốc Word (.docx)</strong>
+              <small>Văn bản gốc + tự động chèn hình</small>
+            </div>
+          </a>
+          <a href="#" id="exportSourceHtmlBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
+            <div>
+              <strong>Xuất Bản gốc HTML (.html)</strong>
+              <small>Văn bản gốc + hình minh họa</small>
+            </div>
+          </a>
+          <a href="#" id="exportSourceMarkdownBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2v5H8zM13 18v-5l2 3 2-3v5"/></svg>
+            <div>
+              <strong>Xuất text gốc (.md)</strong>
+              <small>Chỉ văn bản Markdown gọn nhẹ</small>
             </div>
           </a>
         </div>
       </div>
 
-      <!-- Settings / API Key Button -->
-      <button class="btn btn-outline" id="openSettingsBtn" title="Cấu hình API Key">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <!-- Settings / API Key Button (Compact) -->
+      <button class="btn btn-outline api-key-header-btn" id="openSettingsBtn" title="Cấu hình Gemini API Key & Số trang mỗi lượt">
         <span id="apiKeyStatusDot" class="status-dot"></span>
-        <span id="apiKeyStatusText">Chưa có Key</span>
+        <span id="apiKeyStatusText">API Key</span>
       </button>
 
-      <!-- Quick Reading Theme Selector -->
-      <div class="select-wrapper theme-select-wrapper" title="Đổi giao diện màu nền bảo vệ mắt">
-        <select id="quickThemeSelector" aria-label="Chọn giao diện màu">
-          <option value="light">☀️ Sáng chuẩn</option>
-          <option value="sepia">📜 Giấy ấm Sepia</option>
-          <option value="sage">🍵 Xanh Trà dịu mắt</option>
-          <option value="nordic">🌊 Xanh Bắc Cực</option>
-          <option value="rose">🌸 Hồng Phấn nhẹ</option>
-          <option value="dark">🌙 Tối Đá Phiến</option>
-          <option value="oled">🖤 Đen OLED</option>
-        </select>
-      </div>
+      <!-- Hidden quickThemeSelector kept for JS state sync -->
+      <select id="quickThemeSelector" aria-label="Chọn giao diện màu" style="display:none;">
+        <option value="navy-star">♐ Navy Nhân Mã (Mặc định)</option>
+        <option value="light">☀️ Sáng chuẩn</option>
+        <option value="sepia">📜 Giấy ấm Sepia</option>
+        <option value="sage">🍵 Xanh Trà dịu mắt</option>
+        <option value="nordic">🌊 Xanh Bắc Cực</option>
+        <option value="rose">🌸 Hồng Phấn nhẹ</option>
+        <option value="dark">🌙 Tối Đá Phiến</option>
+        <option value="oled">🖤 Đen OLED</option>
+      </select>
 
       <!-- Theme Switcher (Quick Light/Dark Cycle) -->
-      <button class="theme-toggle" id="themeToggleBtn" title="Đổi nhanh chế độ màu nền">
-        <svg id="themeIconDark" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg id="themeIconLight" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <button class="theme-toggle" id="themeToggleBtn" title="Đổi nhanh chế độ Sáng / Navy Nhân Mã">
+        <svg id="themeIconDark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="themeIconLight" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
 
-      <!-- Clean Screen / Hide Toolbar Toggle -->
+      <!-- Clean Screen / Hide Toolbar Toggle (Compact icon pill) -->
       <button class="btn btn-outline clean-mode-header-btn" id="toggleCleanModeBtn" title="Ẩn thanh công cụ để đọc toàn màn hình (Alt+Z)">
-        <span>👁 Ẩn công cụ</span>
+        <span>👁</span>
       </button>
     </div>
   </header>
 
-  <!-- Control & Status Ribbon -->
+  <!-- Control & Status Ribbon (File Meta + Translation Mode + Target Language + Action) -->
   <div class="control-ribbon" id="controlRibbon">
     <div class="file-meta">
       <span class="file-badge">PDF</span>
       <span class="file-name" id="currentFileName">Chưa tải tài liệu nào</span>
       <span class="page-count-badge" id="pageCountBadge">0 trang</span>
+    </div>
+
+    <!-- Translation Options Right on Toolbar: Mode & Target Language -->
+    <div class="ribbon-translation-options">
+      <div class="ribbon-option-pill" title="Chế độ dịch: Dịch chuẩn học thuật (Luka style) hoặc Dịch kèm giải thích [hiểu đơn giản] để học tập">
+        <span class="ribbon-opt-label">Chế độ:</span>
+        <select id="translationStyleModeSelect" class="ribbon-select">
+          <option value="explain" selected>🌱 Dịch + Giải thích thuật ngữ (Học tập)</option>
+          <option value="standard">🎓 Dịch học thuật chuẩn (Đọc mượt Luka)</option>
+        </select>
+      </div>
+
+      <div class="ribbon-option-pill" title="Ngôn ngữ đầu vào tự động phát hiện • Chọn ngôn ngữ bản dịch đầu ra">
+        <span class="ribbon-opt-label">Ngôn ngữ đích:</span>
+        <select id="targetLanguageSelect" class="ribbon-select">
+          <option value="vi" selected>🇻🇳 Tiếng Việt (Mặc định)</option>
+          <option value="en">🇬🇧 English (Tiếng Anh học thuật)</option>
+          <option value="zh-CN">🇨🇳 中文简体 (Tiếng Trung Giản thể)</option>
+          <option value="zh-TW">🇹🇼 中文繁體 (Tiếng Trung Phồn thể)</option>
+          <option value="ja">🇯🇵 日本語 (Tiếng Nhật)</option>
+          <option value="ko">🇰🇷 한국어 (Tiếng Hàn)</option>
+          <option value="it">🇮🇹 Italiano (Tiếng Ý)</option>
+          <option value="fr">🇫🇷 Français (Tiếng Pháp)</option>
+          <option value="de">🇩🇪 Deutsch (Tiếng Đức)</option>
+          <option value="es">🇪🇸 Español (Tiếng Tây Ban Nha)</option>
+        </select>
+      </div>
     </div>
 
     <!-- Progress Tracker -->
@@ -207,11 +250,11 @@
     <!-- Action Buttons -->
     <div class="ribbon-actions">
       <button class="btn btn-primary" id="startTranslateBtn" disabled>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         <span id="startBtnLabel">Bắt đầu dịch</span>
       </button>
       <button class="btn btn-warning" id="pauseTranslateBtn" style="display: none;">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
         <span>Tạm dừng</span>
       </button>
       <button class="btn btn-secondary" id="resetDocBtn" style="display: none;">
@@ -327,9 +370,12 @@
         <div class="pane-header">
           <div class="pane-title">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-            <span>Bản dịch Tiếng Việt</span>
+            <span id="translatedPaneTitleText">Bản dịch Tiếng Việt</span>
           </div>
           <div class="pane-controls">
+            <button type="button" class="btn btn-xs btn-outline" id="togglePageCardStyleBtn" title="Bật/Tắt chế độ Khung giấy đổ bóng nhẹ từng trang hoặc Luồng đọc liền mạch">
+              <span>📄 Khung trang</span>
+            </button>
             <div class="quick-font-wrap" title="Đổi nhanh chế độ Font chữ bản dịch (Tự động nhớ)">
               <select id="quickFontSelector" class="quick-font-select" aria-label="Chọn font chữ bản dịch">
                 <option value="split-custom" selected>✨ Phối riêng: Heading Inter + Body Georgia</option>
@@ -401,17 +447,15 @@
     </div>
   </main>
 
-  <!-- Settings / API Key Modal -->
+  <!-- Settings / API Key Modal (Slimmed down to pure System & API Key config) -->
   <div class="modal-backdrop" id="settingsModal" style="display: none;">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width: 560px;">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <div class="modal-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </div>
+          <div class="modal-icon">🔑</div>
           <div>
-            <h3>Cài đặt Hệ thống</h3>
-            <p>Cấu hình Gemini API Key và tùy chọn dịch thuật</p>
+            <h3>Cài đặt Kết nối & Hệ thống</h3>
+            <p>Cấu hình Gemini API Key, số trang gộp mỗi lượt & chỉ thị bổ sung</p>
           </div>
         </div>
         <button class="modal-close" id="closeSettingsBtn">&times;</button>
@@ -439,10 +483,229 @@
           <div id="apiKeyTestResult" class="api-test-result" style="display: none;"></div>
         </div>
 
+        <div class="form-group">
+          <label for="chunkSizeInput">Số trang mỗi request API (Tối ưu Quota & Mạch văn)</label>
+          <div class="range-wrapper">
+            <input type="range" id="chunkSizeInput" min="1" max="8" value="2" step="1">
+            <span class="range-value" id="chunkSizeDisplay">2 trang</span>
+          </div>
+          <small class="help-text">Gợi ý: <strong>2–4 trang/lượt</strong> giúp tiết kiệm Quota gấp đôi và giữ mạch câu liền lạc qua các trang.</small>
+        </div>
+
+        <!-- Translation Style Prompt Override -->
+        <div class="form-group">
+          <div class="label-row">
+            <label for="customPromptInput">Chỉ thị bổ sung riêng (Tự động lưu)</label>
+            <div class="prompt-preset-group">
+              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="newbie" title="Dịch dễ hiểu kèm thuật ngữ gốc & giải thích [hiểu đơn giản]">🌱 Giải thích học tập</button>
+              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="academic" title="Văn phong học thuật chuẩn Luka, súc tích, không mở ngoặc thừa">🎓 Học thuật chuẩn</button>
+              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="clear" title="Xóa nội dung ô chỉ thị">Xóa</button>
+            </div>
+          </div>
+          <textarea id="customPromptInput" rows="4" placeholder="Ghi chú riêng cho AI (nếu có)..."></textarea>
+          <small class="help-text">💡 Bạn có thể đổi nhanh <strong>Chế độ dịch</strong> và <strong>Ngôn ngữ đích</strong> ngay trên thanh công cụ chính bên ngoài.</small>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelSettingsBtn">Đóng</button>
+        <button class="btn btn-primary" id="saveSettingsBtn">Lưu Cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar Appearance Studio Modal / Drawer (Typography, Multi-Theme & Text Colors right on Toolbar) -->
+  <div class="modal-backdrop" id="appearanceStudioModal" style="display: none;">
+    <div class="modal-card appearance-studio-card" style="max-width: 760px;">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon">🎨</div>
+          <div>
+            <h3>Bảng Thiết Kế Giao Diện, Kiểu Chữ & Màu Sắc</h3>
+            <p>Mọi thay đổi được áp dụng trực tiếp và tự động lưu ngay lập tức</p>
+          </div>
+        </div>
+        <button class="modal-close" id="closeAppearanceStudioBtn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Multi-Theme & Custom Text Color / Highlight Studio -->
+        <div class="form-group color-studio-group" id="colorStudioSection">
+          <div class="label-row">
+            <label>🎨 Giao diện Màu nền & Tùy chỉnh Màu chữ / Highlight</label>
+            <button type="button" class="btn btn-xs btn-outline" id="resetColorsBtn" title="Khôi phục màu chữ và highlight về mặc định theo giao diện">↺ Mặc định màu</button>
+          </div>
+
+          <!-- Theme Palette Swatches -->
+          <div class="theme-swatches-bar">
+            <button type="button" class="theme-swatch-btn" data-theme-val="navy-star">♐ Navy Nhân Mã</button>
+            <button type="button" class="theme-swatch-btn" data-theme-val="light">☀️ Sáng chuẩn</button>
+            <button type="button" class="theme-swatch-btn" data-theme-val="sepia">📜 Giấy ấm Sepia</button>
+            <button type="button" class="theme-swatch-btn" data-theme-val="sage">🍵 Xanh Trà dịu mắt</button>
+            <button type="button" class="theme-swatch-btn" data-theme-val="nordic">🌊 Xanh Bắc Cực</button>
+            <button type="button" class="theme-swatch-btn" data-theme-val="rose">🌸 Hồng Phấn nhẹ</button>
+            <button type="button" class="theme-swatch-btn" data-theme-val="dark">🌙 Tối Đá Phiến</button>
+            <button type="button" class="theme-swatch-btn" data-theme-val="oled">🖤 Đen OLED</button>
+          </div>
+
+          <!-- One-Click Text Color Combos -->
+          <div class="color-combo-presets-bar">
+            <span class="combo-bar-label">✨ Bộ phối màu chữ nhanh:</span>
+            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="default">Mặc định theo nền</button>
+            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="ocean">🌊 Xanh Sapphire & Ngọc</button>
+            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="violet">🔮 Tím Học Thuật & Lục Bảo</button>
+            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="amber">🍯 Hổ Phách & Rừng Thông</button>
+            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="highlight">🖍️ Bút Dạ Quang Nổi Bật</button>
+          </div>
+
+          <!-- Live Preview Box -->
+          <div class="color-live-preview-box" id="colorStudioLivePreview">
+            <div class="preview-badge">Xem trước trực tiếp trên bài dịch</div>
+            <p style="margin:0;">
+              Đối với Thorstad, <strong class="term-vi">giả thuyết về điểm kỳ dị công nghệ</strong> <span class="term-gloss">(<strong class="term-en">singularity hypothesis</strong> <em class="term-explain">[hiểu đơn giản: thời điểm trí tuệ máy móc phát triển vượt bậc ngoài tầm kiểm soát]</em>)</span> đặt ra các câu hỏi cốt lõi về <strong class="term-vi">rủi ro hiện sinh</strong> <span class="term-gloss">(<strong class="term-en">existential risk</strong>)</span>.
+            </p>
+          </div>
+
+          <!-- Custom Text Colors & Highlight Matrix -->
+          <div class="color-customizer-grid">
+            <!-- 1. Body & Heading Text Color -->
+            <div class="color-role-row">
+              <div class="color-role-info">
+                <strong>1. Chữ Nội dung chính & Tiêu đề</strong>
+                <small>Tùy chỉnh màu văn bản đọc chính và các tiêu đề mục</small>
+              </div>
+              <div class="color-role-controls">
+                <div class="quick-color-dots" data-target="bodyText">
+                  <button type="button" class="color-dot-btn" data-color="#0f172a" style="background:#0f172a" title="Đen Than"></button>
+                  <button type="button" class="color-dot-btn" data-color="#1e293b" style="background:#1e293b" title="Xám Đá Đậm"></button>
+                  <button type="button" class="color-dot-btn" data-color="#33261a" style="background:#33261a" title="Nâu Cafe Đậm"></button>
+                  <button type="button" class="color-dot-btn" data-color="#1e3a5f" style="background:#1e3a5f" title="Xanh Navy Đậm"></button>
+                  <button type="button" class="color-dot-btn" data-color="#e2e8f0" style="background:#e2e8f0" title="Trắng Bạc (Cho nền tối)"></button>
+                  <button type="button" class="color-dot-btn" data-color="#fde68a" style="background:#fde68a" title="Vàng Dịu Mắt (Cho nền tối)"></button>
+                </div>
+                <label class="color-picker-chip" title="Màu chữ Nội dung chính (Body)">
+                  <span>Nội dung:</span>
+                  <input type="color" id="customBodyColorInput" value="#1e293b">
+                </label>
+                <label class="color-picker-chip" title="Màu chữ Tiêu đề (Heading)">
+                  <span>Tiêu đề:</span>
+                  <input type="color" id="customHeadingColorInput" value="#0f172a">
+                </label>
+                <label class="italic-toggle-label" title="Bật để áp dụng màu Nội dung & Tiêu đề tự chọn">
+                  <input type="checkbox" id="enableCustomBodyHeadingColor">
+                  <span>Dùng màu riêng</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. Vietnamese Bold Term (.term-vi) -->
+            <div class="color-role-row">
+              <div class="color-role-info">
+                <strong>2. Thuật ngữ chính in đậm</strong>
+                <small>Ví dụ: <strong class="term-vi">rủi ro hiện sinh</strong></small>
+              </div>
+              <div class="color-role-controls">
+                <div class="quick-color-dots" data-target="termVi">
+                  <button type="button" class="color-dot-btn" data-color="#0f172a" style="background:#0f172a" title="Đen Đậm"></button>
+                  <button type="button" class="color-dot-btn" data-color="#1d4ed8" style="background:#1d4ed8" title="Xanh Hoàng Gia"></button>
+                  <button type="button" class="color-dot-btn" data-color="#7c3aed" style="background:#7c3aed" title="Tím Đậm"></button>
+                  <button type="button" class="color-dot-btn" data-color="#b45309" style="background:#b45309" title="Hổ Phách"></button>
+                  <button type="button" class="color-dot-btn" data-color="#be123c" style="background:#be123c" title="Đỏ Đô"></button>
+                  <button type="button" class="color-dot-btn" data-color="#047857" style="background:#047857" title="Xanh Lục Bảo"></button>
+                </div>
+                <label class="color-picker-chip" title="Màu chữ thuật ngữ chính">
+                  <span>Chữ:</span>
+                  <input type="color" id="termViColorInput" value="#0f172a">
+                </label>
+                <label class="italic-toggle-label" title="Dùng màu chữ riêng cho thuật ngữ chính">
+                  <input type="checkbox" id="termViColorEnabled">
+                  <span>Đổi màu</span>
+                </label>
+                <label class="color-picker-chip" title="Màu nền Highlight thuật ngữ chính">
+                  <span>Highlight:</span>
+                  <input type="color" id="termViBgInput" value="#fef08a">
+                </label>
+                <label class="italic-toggle-label" title="Bật tô nền Highlight cho thuật ngữ chính">
+                  <input type="checkbox" id="termViBgEnabled">
+                  <span>Bật Highlight</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 3. Original Term in Parentheses (.term-en) -->
+            <div class="color-role-row">
+              <div class="color-role-info">
+                <strong>3. Thuật ngữ gốc trong ngoặc</strong>
+                <small>Ví dụ: <span class="term-gloss">(<strong class="term-en">existential risk</strong>)</span></small>
+              </div>
+              <div class="color-role-controls">
+                <div class="quick-color-dots" data-target="termEn">
+                  <button type="button" class="color-dot-btn" data-color="#64748b" style="background:#64748b" title="Xám khói (Mặc định)"></button>
+                  <button type="button" class="color-dot-btn" data-color="#2563eb" style="background:#2563eb" title="Xanh Sapphire"></button>
+                  <button type="button" class="color-dot-btn" data-color="#7c3aed" style="background:#7c3aed" title="Tím Violet"></button>
+                  <button type="button" class="color-dot-btn" data-color="#0d9488" style="background:#0d9488" title="Xanh Ngọc Teal"></button>
+                  <button type="button" class="color-dot-btn" data-color="#b45309" style="background:#b45309" title="Nâu Hổ Phách"></button>
+                  <button type="button" class="color-dot-btn" data-color="#be123c" style="background:#be123c" title="Đỏ Đô Rose"></button>
+                </div>
+                <label class="color-picker-chip" title="Tự chọn màu bất kỳ cho thuật ngữ gốc">
+                  <span>Chữ:</span>
+                  <input type="color" id="termEnColorInput" value="#64748b">
+                </label>
+                <label class="italic-toggle-label">
+                  <input type="checkbox" id="termEnColorEnabled">
+                  <span>Đổi màu</span>
+                </label>
+                <label class="color-picker-chip" title="Màu nền Highlight cho thuật ngữ gốc">
+                  <span>Highlight:</span>
+                  <input type="color" id="termEnBgInput" value="#e0e7ff">
+                </label>
+                <label class="italic-toggle-label">
+                  <input type="checkbox" id="termEnBgEnabled">
+                  <span>Bật Highlight</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 4. Beginner Explanation [hiểu đơn giản: ...] (.term-explain) -->
+            <div class="color-role-row">
+              <div class="color-role-info">
+                <strong>4. Dòng giải thích <em>[hiểu đơn giản: ...]</em></strong>
+                <small>Ví dụ: <em class="term-explain">[hiểu đơn giản: giải thích ngắn gọn]</em></small>
+              </div>
+              <div class="color-role-controls">
+                <div class="quick-color-dots" data-target="termExplain">
+                  <button type="button" class="color-dot-btn" data-color="#64748b" style="background:#64748b" title="Xám khói (Mặc định)"></button>
+                  <button type="button" class="color-dot-btn" data-color="#0369a1" style="background:#0369a1" title="Xanh Biển Sâu"></button>
+                  <button type="button" class="color-dot-btn" data-color="#15803d" style="background:#15803d" title="Xanh Lá Rừng"></button>
+                  <button type="button" class="color-dot-btn" data-color="#6d28d9" style="background:#6d28d9" title="Tím Đậm"></button>
+                  <button type="button" class="color-dot-btn" data-color="#9a3412" style="background:#9a3412" title="Nâu Đất Ấm"></button>
+                </div>
+                <label class="color-picker-chip" title="Màu chữ cho dòng [hiểu đơn giản: ...]">
+                  <span>Chữ:</span>
+                  <input type="color" id="termExplainColorInput" value="#64748b">
+                </label>
+                <label class="italic-toggle-label">
+                  <input type="checkbox" id="termExplainColorEnabled">
+                  <span>Đổi màu</span>
+                </label>
+                <label class="color-picker-chip" title="Màu nền Highlight dạ quang cho dòng [hiểu đơn giản: ...]">
+                  <span>Highlight:</span>
+                  <input type="color" id="termExplainBgInput" value="#fef9c3">
+                </label>
+                <label class="italic-toggle-label">
+                  <input type="checkbox" id="termExplainBgEnabled">
+                  <span>Bật Highlight</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multi-Typography Studio -->
         <div class="form-group typography-studio-group">
           <div class="label-row">
-            <label for="typographyModeSelect">Kiểu phối Font chữ & Cỡ chữ (Tự động ghi nhớ)</label>
-            <button type="button" class="btn btn-xs btn-outline" id="resetTypographyBtn" title="Khôi phục bộ mặc định: Heading Inter, Body Georgia, Caption Georgia nghiêng & cỡ chữ chuẩn">↺ Mặc định chuẩn</button>
+            <label for="typographyModeSelect">🔤 Kiểu phối Font chữ & Cỡ chữ từng phần (Multi-Typography)</label>
+            <button type="button" class="btn btn-xs btn-outline" id="resetTypographyBtn" title="Khôi phục bộ mặc định: Heading Inter, Body Georgia, Caption Georgia nghiêng & cỡ chữ chuẩn">↺ Mặc định Font</button>
           </div>
           <div class="select-wrapper settings-select-wrapper">
             <select id="typographyModeSelect">
@@ -664,205 +927,10 @@
 
           <small class="help-text" id="fontDetectionStatus">Đang dùng: Tiêu đề Inter • Nội dung Georgia • Mô tả hình Georgia (Nghiêng).</small>
         </div>
-
-        <!-- Multi-Theme & Custom Text Color / Highlight Studio -->
-        <div class="form-group color-studio-group" id="colorStudioSection">
-          <div class="label-row">
-            <label>🎨 Đa Giao diện Màu nền & Tùy chỉnh Màu chữ / Highlight</label>
-            <button type="button" class="btn btn-xs btn-outline" id="resetColorsBtn" title="Khôi phục màu chữ và highlight về mặc định theo giao diện">↺ Mặc định màu</button>
-          </div>
-
-          <!-- Theme Palette Swatches -->
-          <div class="theme-swatches-bar">
-            <button type="button" class="theme-swatch-btn" data-theme-val="light">☀️ Sáng chuẩn</button>
-            <button type="button" class="theme-swatch-btn" data-theme-val="sepia">📜 Giấy ấm Sepia</button>
-            <button type="button" class="theme-swatch-btn" data-theme-val="sage">🍵 Xanh Trà dịu mắt</button>
-            <button type="button" class="theme-swatch-btn" data-theme-val="nordic">🌊 Xanh Bắc Cực</button>
-            <button type="button" class="theme-swatch-btn" data-theme-val="rose">🌸 Hồng Phấn nhẹ</button>
-            <button type="button" class="theme-swatch-btn" data-theme-val="dark">🌙 Tối Đá Phiến</button>
-            <button type="button" class="theme-swatch-btn" data-theme-val="oled">🖤 Đen OLED</button>
-          </div>
-
-          <!-- One-Click Text Color Combos -->
-          <div class="color-combo-presets-bar">
-            <span class="combo-bar-label">✨ Bộ phối màu chữ nhanh:</span>
-            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="default">Mặc định theo nền</button>
-            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="ocean">🌊 Xanh Sapphire & Ngọc</button>
-            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="violet">🔮 Tím Học Thuật & Lục Bảo</button>
-            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="amber">🍯 Hổ Phách & Rừng Thông</button>
-            <button type="button" class="btn btn-xs btn-outline color-combo-btn" data-combo="highlight">🖍️ Bút Dạ Quang Nổi Bật</button>
-          </div>
-
-          <!-- Live Preview Box -->
-          <div class="color-live-preview-box" id="colorStudioLivePreview">
-            <div class="preview-badge">Xem trước trực tiếp trên bài dịch</div>
-            <p style="margin:0;">
-              Đối với Thorstad, <strong class="term-vi">giả thuyết về điểm kỳ dị công nghệ</strong> <span class="term-gloss">(<strong class="term-en">singularity hypothesis</strong> <em class="term-explain">[hiểu đơn giản: thời điểm trí tuệ máy móc phát triển vượt bậc ngoài tầm kiểm soát]</em>)</span> đặt ra các câu hỏi cốt lõi về <strong class="term-vi">rủi ro hiện sinh</strong> <span class="term-gloss">(<strong class="term-en">existential risk</strong>)</span>.
-            </p>
-          </div>
-
-          <!-- Custom Text Colors & Highlight Matrix -->
-          <div class="color-customizer-grid">
-            <!-- 1. Body & Heading Text Color -->
-            <div class="color-role-row">
-              <div class="color-role-info">
-                <strong>1. Chữ Nội dung chính & Tiêu đề</strong>
-                <small>Tùy chỉnh màu văn bản đọc chính và các tiêu đề mục</small>
-              </div>
-              <div class="color-role-controls">
-                <div class="quick-color-dots" data-target="bodyText">
-                  <button type="button" class="color-dot-btn" data-color="#0f172a" style="background:#0f172a" title="Đen Than"></button>
-                  <button type="button" class="color-dot-btn" data-color="#1e293b" style="background:#1e293b" title="Xám Đá Đậm"></button>
-                  <button type="button" class="color-dot-btn" data-color="#33261a" style="background:#33261a" title="Nâu Cafe Đậm"></button>
-                  <button type="button" class="color-dot-btn" data-color="#1e3a5f" style="background:#1e3a5f" title="Xanh Navy Đậm"></button>
-                  <button type="button" class="color-dot-btn" data-color="#e2e8f0" style="background:#e2e8f0" title="Trắng Bạc (Cho nền tối)"></button>
-                  <button type="button" class="color-dot-btn" data-color="#fde68a" style="background:#fde68a" title="Vàng Dịu Mắt (Cho nền tối)"></button>
-                </div>
-                <label class="color-picker-chip" title="Màu chữ Nội dung chính (Body)">
-                  <span>Nội dung:</span>
-                  <input type="color" id="customBodyColorInput" value="#1e293b">
-                </label>
-                <label class="color-picker-chip" title="Màu chữ Tiêu đề (Heading)">
-                  <span>Tiêu đề:</span>
-                  <input type="color" id="customHeadingColorInput" value="#0f172a">
-                </label>
-                <label class="italic-toggle-label" title="Bật để áp dụng màu Nội dung & Tiêu đề tự chọn">
-                  <input type="checkbox" id="enableCustomBodyHeadingColor">
-                  <span>Dùng màu riêng</span>
-                </label>
-              </div>
-            </div>
-
-            <!-- 2. Vietnamese Bold Term (.term-vi) -->
-            <div class="color-role-row">
-              <div class="color-role-info">
-                <strong>2. Thuật ngữ Tiếng Việt in đậm</strong>
-                <small>Ví dụ: <strong class="term-vi">rủi ro hiện sinh</strong></small>
-              </div>
-              <div class="color-role-controls">
-                <div class="quick-color-dots" data-target="termVi">
-                  <button type="button" class="color-dot-btn" data-color="#0f172a" style="background:#0f172a" title="Đen Đậm"></button>
-                  <button type="button" class="color-dot-btn" data-color="#1d4ed8" style="background:#1d4ed8" title="Xanh Hoàng Gia"></button>
-                  <button type="button" class="color-dot-btn" data-color="#7c3aed" style="background:#7c3aed" title="Tím Đậm"></button>
-                  <button type="button" class="color-dot-btn" data-color="#b45309" style="background:#b45309" title="Hổ Phách"></button>
-                  <button type="button" class="color-dot-btn" data-color="#be123c" style="background:#be123c" title="Đỏ Đô"></button>
-                  <button type="button" class="color-dot-btn" data-color="#047857" style="background:#047857" title="Xanh Lục Bảo"></button>
-                </div>
-                <label class="color-picker-chip" title="Màu chữ thuật ngữ Tiếng Việt">
-                  <span>Chữ:</span>
-                  <input type="color" id="termViColorInput" value="#0f172a">
-                </label>
-                <label class="italic-toggle-label" title="Dùng màu chữ riêng cho thuật ngữ Tiếng Việt">
-                  <input type="checkbox" id="termViColorEnabled">
-                  <span>Đổi màu</span>
-                </label>
-                <label class="color-picker-chip" title="Màu nền Highlight thuật ngữ Tiếng Việt">
-                  <span>Highlight:</span>
-                  <input type="color" id="termViBgInput" value="#fef08a">
-                </label>
-                <label class="italic-toggle-label" title="Bật tô nền Highlight cho thuật ngữ Tiếng Việt">
-                  <input type="checkbox" id="termViBgEnabled">
-                  <span>Bật Highlight</span>
-                </label>
-              </div>
-            </div>
-
-            <!-- 3. English Term in Parentheses (.term-en) -->
-            <div class="color-role-row">
-              <div class="color-role-info">
-                <strong>3. Thuật ngữ Tiếng Anh trong ngoặc</strong>
-                <small>Ví dụ: <span class="term-gloss">(<strong class="term-en">existential risk</strong>)</span> — đổi màu khác nếu không thích màu xám</small>
-              </div>
-              <div class="color-role-controls">
-                <div class="quick-color-dots" data-target="termEn">
-                  <button type="button" class="color-dot-btn" data-color="#64748b" style="background:#64748b" title="Xám khói (Mặc định)"></button>
-                  <button type="button" class="color-dot-btn" data-color="#2563eb" style="background:#2563eb" title="Xanh Sapphire"></button>
-                  <button type="button" class="color-dot-btn" data-color="#7c3aed" style="background:#7c3aed" title="Tím Violet"></button>
-                  <button type="button" class="color-dot-btn" data-color="#0d9488" style="background:#0d9488" title="Xanh Ngọc Teal"></button>
-                  <button type="button" class="color-dot-btn" data-color="#b45309" style="background:#b45309" title="Nâu Hổ Phách"></button>
-                  <button type="button" class="color-dot-btn" data-color="#be123c" style="background:#be123c" title="Đỏ Đô Rose"></button>
-                </div>
-                <label class="color-picker-chip" title="Tự chọn màu bất kỳ cho thuật ngữ Tiếng Anh">
-                  <span>Chữ:</span>
-                  <input type="color" id="termEnColorInput" value="#64748b">
-                </label>
-                <label class="italic-toggle-label">
-                  <input type="checkbox" id="termEnColorEnabled">
-                  <span>Đổi màu</span>
-                </label>
-                <label class="color-picker-chip" title="Màu nền Highlight cho thuật ngữ Tiếng Anh">
-                  <span>Highlight:</span>
-                  <input type="color" id="termEnBgInput" value="#e0e7ff">
-                </label>
-                <label class="italic-toggle-label">
-                  <input type="checkbox" id="termEnBgEnabled">
-                  <span>Bật Highlight</span>
-                </label>
-              </div>
-            </div>
-
-            <!-- 4. Beginner Explanation [hiểu đơn giản: ...] (.term-explain) -->
-            <div class="color-role-row">
-              <div class="color-role-info">
-                <strong>4. Dòng giải thích <em>[hiểu đơn giản: ...]</em></strong>
-                <small>Ví dụ: <em class="term-explain">[hiểu đơn giản: giải thích ngắn gọn]</em></small>
-              </div>
-              <div class="color-role-controls">
-                <div class="quick-color-dots" data-target="termExplain">
-                  <button type="button" class="color-dot-btn" data-color="#64748b" style="background:#64748b" title="Xám khói (Mặc định)"></button>
-                  <button type="button" class="color-dot-btn" data-color="#0369a1" style="background:#0369a1" title="Xanh Biển Sâu"></button>
-                  <button type="button" class="color-dot-btn" data-color="#15803d" style="background:#15803d" title="Xanh Lá Rừng"></button>
-                  <button type="button" class="color-dot-btn" data-color="#6d28d9" style="background:#6d28d9" title="Tím Đậm"></button>
-                  <button type="button" class="color-dot-btn" data-color="#9a3412" style="background:#9a3412" title="Nâu Đất Ấm"></button>
-                </div>
-                <label class="color-picker-chip" title="Màu chữ cho dòng [hiểu đơn giản: ...]">
-                  <span>Chữ:</span>
-                  <input type="color" id="termExplainColorInput" value="#64748b">
-                </label>
-                <label class="italic-toggle-label">
-                  <input type="checkbox" id="termExplainColorEnabled">
-                  <span>Đổi màu</span>
-                </label>
-                <label class="color-picker-chip" title="Màu nền Highlight dạ quang cho dòng [hiểu đơn giản: ...]">
-                  <span>Highlight:</span>
-                  <input type="color" id="termExplainBgInput" value="#fef9c3">
-                </label>
-                <label class="italic-toggle-label">
-                  <input type="checkbox" id="termExplainBgEnabled">
-                  <span>Bật Highlight</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="chunkSizeInput">Số trang mỗi request API (Khuyên dùng 2 trang để dịch kỹ 100% không bị cắt)</label>
-          <div class="range-wrapper">
-            <input type="range" id="chunkSizeInput" min="1" max="6" value="2" step="1">
-            <span class="range-value" id="chunkSizeDisplay">2 trang</span>
-          </div>
-          <small class="help-text">1–2 trang/lượt giúp AI dịch trọn vẹn 100% câu chữ và lập bảng dịch chi tiết cho mọi Hình/Biểu đồ mà không bị tràn token.</small>
-        </div>
-
-        <!-- Translation Style Prompt Override -->
-        <div class="form-group">
-          <div class="label-row">
-            <label for="customPromptInput">Chỉ thị văn phong & Thuật ngữ bổ sung (Tự động lưu)</label>
-            <div class="prompt-preset-group">
-              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="newbie" title="Dịch dễ hiểu cho người mới bắt đầu nghiên cứu, giữ thuật ngữ tiếng Anh trong ngoặc kèm giải thích ngắn">🌱 Người mới nghiên cứu (Khuyên dùng)</button>
-              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="academic" title="Văn phong học thuật chuẩn, giữ thuật ngữ gốc trong ngoặc đơn">🎓 Học thuật chuẩn</button>
-              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="clear" title="Xóa nội dung ô chỉ thị">Xóa</button>
-            </div>
-          </div>
-          <textarea id="customPromptInput" rows="6" placeholder="Ví dụ: Giữ nguyên thuật ngữ viết tắt trong ngoặc đơn, giải thích ngắn gọn các khái niệm khó cho người mới bắt đầu nghiên cứu..."></textarea>
-          <small class="help-text">Đã thiết lập sẵn chế độ <strong>Người mới bắt đầu nghiên cứu (100% Newbie)</strong>: giữ thuật ngữ gốc trong ngoặc đơn và giải thích dễ hiểu các khái niệm chuyên ngành.</small>
-        </div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-secondary" id="cancelSettingsBtn">Đóng</button>
-        <button class="btn btn-primary" id="saveSettingsBtn">Lưu Cấu hình</button>
+        <button class="btn btn-primary" id="doneAppearanceStudioBtn">Hoàn tất</button>
       </div>
     </div>
   </div>
@@ -925,6 +993,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Application Logic -->
-  <script src="app.js?v=2.0.0"></script>
+  <script src="app.js?v=3.0.0"></script>
 </body>
 </html>
