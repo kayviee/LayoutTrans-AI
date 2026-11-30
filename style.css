@@ -724,14 +724,14 @@ body.is-library-view .control-ribbon {
 .dropdown-content {
   display: none;
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   right: 0;
-  width: 240px;
+  width: 196px;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
-  padding: 6px;
+  padding: 5px;
   z-index: 1000;
   backdrop-filter: blur(12px);
 }
@@ -743,13 +743,14 @@ body.is-library-view .control-ribbon {
 
 .dropdown-content a {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
   color: var(--text-primary);
   text-decoration: none;
   border-radius: var(--radius-sm);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
+  font-weight: 500;
   transition: background 0.15s;
 }
 
@@ -758,29 +759,22 @@ body.is-library-view .control-ribbon {
 }
 
 .dropdown-content a svg {
-  margin-top: 2px;
+  flex-shrink: 0;
   color: var(--accent-primary);
 }
 
-.dropdown-content a small {
-  display: block;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
 .dropdown-section-heading {
-  padding: 8px 12px 4px;
+  padding: 5px 10px 3px;
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.045em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .dropdown-divider {
   height: 1px;
-  margin: 5px 8px;
+  margin: 4px 6px;
   background: var(--border-color);
 }
 
@@ -1064,7 +1058,7 @@ body.is-library-view .control-ribbon {
   padding-bottom: 0.5rem;
 }
 
-/* Individual Book Card with Generated Minimal Cover */
+/* Individual Book Card with Compact Cover Progress Badge */
 .book-card {
   position: relative;
   display: flex;
@@ -1073,25 +1067,26 @@ body.is-library-view .control-ribbon {
   border: 1px solid var(--border-color);
   border-radius: 10px 12px 12px 10px;
   overflow: hidden;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   cursor: pointer;
-  min-height: 132px;
+  min-height: 108px;
 }
 
 .book-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: var(--accent-primary);
-  box-shadow: 0 10px 24px var(--accent-glow);
+  box-shadow: 0 10px 22px var(--accent-glow);
 }
 
 .book-cover-thumb {
-  width: 68px;
+  width: 74px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 0.65rem 0.45rem;
+  align-items: center;
+  padding: 0.6rem 0.4rem 0.55rem 0.55rem;
   color: #ffffff;
   position: relative;
   border-right: 1px solid rgba(0, 0, 0, 0.16);
@@ -1125,30 +1120,37 @@ body.is-library-view .control-ribbon {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-align: center;
-  padding-left: 4px;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.94);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  margin-top: 2px;
 }
 
-.book-cover-pages {
-  font-size: 0.64rem;
+.book-cover-status {
+  font-size: 0.62rem;
   font-weight: 700;
   text-align: center;
-  padding: 2px 4px;
-  margin-left: 4px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.28);
-  color: rgba(255, 255, 255, 0.9);
-  letter-spacing: 0.02em;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.28);
+  border: 1px solid rgba(110, 231, 183, 0.5);
+  color: #ecfdf5;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.book-cover-status.partial {
+  background: rgba(245, 158, 11, 0.28);
+  border-color: rgba(253, 230, 138, 0.5);
+  color: #fef3c7;
 }
 
 .book-content {
   flex: 1;
-  padding: 0.85rem 0.95rem 0.78rem;
+  padding: 0.72rem 0.88rem 0.68rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.55rem;
+  gap: 0.45rem;
   min-width: 0;
 }
 
@@ -1160,22 +1162,21 @@ body.is-library-view .control-ribbon {
 }
 
 .book-category-tag {
-  font-size: 0.66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.67rem;
+  font-weight: 600;
   color: var(--accent-primary);
-  background: color-mix(in srgb, var(--accent-primary) 11%, transparent);
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
   padding: 2px 7px;
   border-radius: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 175px;
+  max-width: 78%;
+  font-family: var(--font-mono);
 }
 
 .book-date {
-  font-size: 0.69rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
   white-space: nowrap;
   flex-shrink: 0;
@@ -1185,21 +1186,12 @@ body.is-library-view .control-ribbon {
   font-size: 0.94rem;
   font-weight: 700;
   color: var(--text-heading);
-  line-height: 1.36;
+  line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin: 0.2rem 0 0.15rem;
-}
-
-.book-filename {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin: 0.12rem 0 0;
 }
 
 .book-footer {
@@ -1207,28 +1199,18 @@ body.is-library-view .control-ribbon {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 0.5rem;
+  padding-top: 0.42rem;
   border-top: 1px dashed var(--border-color);
   flex-wrap: nowrap;
 }
 
-.book-progress-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.72rem;
+.book-mode-chip {
+  font-size: 0.69rem;
   font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.12);
-  color: var(--success);
+  color: var(--text-secondary);
   white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.book-progress-pill.partial {
-  background: rgba(245, 158, 11, 0.14);
-  color: var(--warning);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .book-actions {
@@ -1243,7 +1225,7 @@ body.is-library-view .control-ribbon {
   color: #ffffff;
   border: none;
   border-radius: 6px;
-  padding: 5px 12px;
+  padding: 4px 11px;
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
@@ -1260,8 +1242,8 @@ body.is-library-view .control-ribbon {
   color: var(--text-muted);
   border: 1px solid transparent;
   border-radius: 6px;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1508,11 +1490,11 @@ body.is-library-view .control-ribbon {
 
 /* ================= Left Pane: Original PDF Pages ================= */
 .pdf-pages-stack {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  min-width: min-content;
+  gap: 1.35rem;
 }
 
 .pdf-page-wrapper {
@@ -1523,6 +1505,7 @@ body.is-library-view .control-ribbon {
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
+  margin: 0 auto;
   transition: width 0.14s ease, filter 0.25s ease;
 }
 
@@ -1944,6 +1927,45 @@ body.is-library-view .control-ribbon {
   margin-bottom: 0.45rem;
 }
 
+.front-matter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.36fr) minmax(0, 1fr);
+  gap: 1.35rem;
+  align-items: start;
+  margin: 0.7rem 0 1.25rem;
+}
+
+.sidebar-col {
+  font-size: calc(var(--reader-font-size, 16px) * 0.76);
+  line-height: 1.44;
+  color: var(--text-secondary);
+}
+
+.sidebar-col p {
+  font-size: calc(var(--reader-font-size, 16px) * 0.76) !important;
+  line-height: 1.44 !important;
+  margin-bottom: 0.45rem !important;
+  text-align: left !important;
+}
+
+.main-col {
+  min-width: 0;
+}
+
+.main-col h1 {
+  margin-top: 0 !important;
+  font-size: calc(var(--h1-font-size, 30px) * 0.88) !important;
+}
+
+.keywords-bar {
+  font-size: calc(var(--reader-font-size, 16px) * 0.85);
+  color: var(--text-secondary);
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  margin: 0.65rem 0 0.85rem;
+}
+
 .sidebar-abstract-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr);
@@ -2041,7 +2063,8 @@ body.is-library-view .control-ribbon {
   }
   .layout-2col,
   .book-columns-2,
-  .sidebar-abstract-grid {
+  .sidebar-abstract-grid,
+  .front-matter-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -3610,10 +3633,15 @@ textarea:focus {
     break-after: auto !important;
   }
 
-  .source-page {
+  .source-page,
+  .translated-book-document.page-card-mode,
+  .translated-book-document.page-card-mode .source-page {
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
     page-break-after: auto !important;
     break-after: auto !important;
   }
@@ -3693,19 +3721,19 @@ textarea:focus {
     widows: 2;
   }
 
-  /* Academic Authors Block - Full-Width Clean Flow for Print (Never squishes author names) */
+  /* Academic Authors Block - Allow natural break inside tall sidebars, keep each row atomic */
   .authors-block {
     display: flex !important;
     flex-direction: column !important;
     gap: 2pt !important;
-    margin: 0.45rem 0 0.75rem 0 !important;
-    padding: 0.35rem 0.6rem !important;
+    margin: 0.35rem 0 0.6rem 0 !important;
+    padding: 0.3rem 0.55rem !important;
     border-left: 2pt solid #334155 !important;
     background: #f8fafc !important;
-    font-size: var(--print-author-size, 9.6pt) !important;
-    line-height: 1.35 !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
+    font-size: var(--print-author-size, 9.2pt) !important;
+    line-height: 1.32 !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
   }
 
   .author-row {
@@ -3716,6 +3744,8 @@ textarea:focus {
     gap: 2pt 6pt !important;
     padding: 1.5pt 0 !important;
     border-bottom: 0.5pt dotted #cbd5e1 !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 
   .author-row:last-child {
@@ -3723,48 +3753,74 @@ textarea:focus {
   }
 
   .author-name {
-    font-size: var(--print-author-size, 9.6pt) !important;
+    font-size: var(--print-author-size, 9.2pt) !important;
     font-weight: 700 !important;
     white-space: nowrap !important;
     color: #0f172a !important;
   }
 
   .author-affil {
-    font-size: calc(var(--print-author-size, 9.6pt) * 0.92) !important;
+    font-size: calc(var(--print-author-size, 9.2pt) * 0.9) !important;
     color: #475569 !important;
     white-space: normal !important;
     text-align: left !important;
   }
 
-  /* Abstract Box */
+  /* Abstract Box (MUST allow break-inside: auto so long multi-part abstracts like Frontiers fit right on Page 1 without blanking 70% of Page 1!) */
   .abstract-box {
-    margin: 0.55rem 0 0.95rem 0 !important;
-    padding: 0.55rem 0.9rem !important;
-    border-top: 1.2pt solid #0f172a !important;
-    border-bottom: 1.2pt solid #0f172a !important;
+    margin: 0.35rem 0 0.65rem 0 !important;
+    padding: 0.45rem 0.7rem !important;
+    border-top: 1pt solid #0f172a !important;
+    border-bottom: 1pt solid #0f172a !important;
     background: transparent !important;
-    font-size: var(--print-abstract-size, 10.4pt) !important;
-    line-height: 1.4 !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
+    font-size: calc(var(--print-abstract-size, 9.8pt) * 0.94) !important;
+    line-height: 1.36 !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
   }
 
   .abstract-box p {
-    font-size: var(--print-abstract-size, 10.4pt) !important;
-    line-height: 1.4 !important;
+    font-size: calc(var(--print-abstract-size, 9.8pt) * 0.94) !important;
+    line-height: 1.36 !important;
+    margin-bottom: 3pt !important;
   }
 
   .abstract-title {
-    font-size: calc(var(--print-abstract-size, 10.4pt) * 0.94) !important;
-    margin-bottom: 0.3rem !important;
+    font-size: calc(var(--print-abstract-size, 9.8pt) * 0.9) !important;
+    margin-bottom: 0.2rem !important;
   }
 
   /* Preserve Source-Faithful Multi-Column & Grid Structure in A4 PDF Print (Luka Parity) */
+  .front-matter-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 0.36fr) minmax(0, 1fr) !important;
+    gap: 0.95rem !important;
+    margin: 0.3rem 0 0.6rem !important;
+    align-items: start !important;
+  }
+
+  .sidebar-col,
+  .sidebar-col p {
+    font-size: 7.4pt !important;
+    line-height: 1.28 !important;
+    margin-bottom: 3pt !important;
+    text-align: left !important;
+    color: #334155 !important;
+  }
+
+  .main-col h1 {
+    font-size: calc(var(--print-h1-size, 18pt) * 0.84) !important;
+    line-height: 1.2 !important;
+    margin: 0 0 4pt 0 !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
   .sidebar-abstract-grid {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr) !important;
     gap: 0.9rem !important;
-    margin: 0.45rem 0 0.75rem !important;
+    margin: 0.35rem 0 0.65rem !important;
   }
 
   .multi-column-flow.cols-2 {
@@ -4353,13 +4409,13 @@ textarea:focus {
 }
 
 .bookshelf-grid.list-view .book-cover-thumb {
-  width: 44px !important;
-  min-height: 48px !important;
-  padding: 0.35rem 0.25rem !important;
+  width: 60px !important;
+  min-height: 46px !important;
+  padding: 0.3rem 0.3rem !important;
   justify-content: center !important;
 }
 
-.bookshelf-grid.list-view .book-cover-pages {
+.bookshelf-grid.list-view .book-cover-status {
   display: none !important;
 }
 

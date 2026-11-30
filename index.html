@@ -27,7 +27,7 @@
   <!-- Docx.js for exporting to Word -->
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=3.2.0">
+  <link rel="stylesheet" href="style.css?v=3.3.0">
 </head>
 <body class="is-library-view no-doc-loaded">
   <!-- Floating Exit Clean Mode Pill (Bottom-Right when Clean Reading Mode is active) -->
@@ -120,50 +120,32 @@
           <span>Xuất</span>
         </button>
         <div class="dropdown-content" id="exportDropdown">
-          <div class="dropdown-section-heading">Bản dịch đã hoàn thiện</div>
+          <div class="dropdown-section-heading">Bản dịch</div>
           <a href="#" id="exportHtmlBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            <div>
-              <strong>Xuất Web HTML (Kèm Reader Shell)</strong>
-              <small>Có thanh Mục lục, chỉnh độ rộng & đổi màu nền</small>
-            </div>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>Web HTML</span>
           </a>
           <a href="#" id="exportPdfBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <div>
-              <strong>In / Lưu PDF chuẩn A4</strong>
-              <small>Bản in học thuật sắc nét không dính URL</small>
-            </div>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>In / Lưu PDF</span>
           </a>
           <a href="#" id="exportDocxBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
-            <div>
-              <strong>Xuất Word (.docx)</strong>
-              <small>Bản dịch kèm hình minh họa</small>
-            </div>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+            <span>Word (.docx)</span>
           </a>
           <div class="dropdown-divider" role="separator"></div>
-          <div class="dropdown-section-heading">Bản gốc trích từ PDF</div>
+          <div class="dropdown-section-heading">Bản gốc PDF</div>
           <a href="#" id="exportSourceDocxBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="12" width="8" height="6" rx="1"/></svg>
-            <div>
-              <strong>Xuất Bản gốc Word (.docx)</strong>
-              <small>Văn bản gốc + tự động chèn hình</small>
-            </div>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="12" width="8" height="6" rx="1"/></svg>
+            <span>Word gốc (.docx)</span>
           </a>
           <a href="#" id="exportSourceHtmlBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
-            <div>
-              <strong>Xuất Bản gốc HTML (.html)</strong>
-              <small>Văn bản gốc + hình minh họa</small>
-            </div>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
+            <span>HTML gốc (.html)</span>
           </a>
           <a href="#" id="exportSourceMarkdownBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2v5H8zM13 18v-5l2 3 2-3v5"/></svg>
-            <div>
-              <strong>Xuất text gốc (.md)</strong>
-              <small>Chỉ văn bản Markdown gọn nhẹ</small>
-            </div>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2v5H8zM13 18v-5l2 3 2-3v5"/></svg>
+            <span>Markdown (.md)</span>
           </a>
         </div>
       </div>
@@ -1052,6 +1034,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Application Logic -->
-  <script src="app.js?v=3.2.0"></script>
+  <script src="app.js?v=3.3.0"></script>
 </body>
 </html>
