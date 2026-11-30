@@ -291,12 +291,20 @@ class LayoutTransApp {
     localStorage.setItem('layouttrans_chunk_size', String(this.chunkSize));
     localStorage.setItem('layouttrans_batch_settings_version', '3');
 
-    const existingPrompt = localStorage.getItem('layouttrans_custom_prompt');
-    this.customPrompt = existingPrompt || '';
+    const existingPrompt = (localStorage.getItem('layouttrans_custom_prompt') || '').trim();
+    const isLegacyAutoPreset = existingPrompt === PROMPT_PRESETS.newbie.trim()
+      || existingPrompt === PROMPT_PRESETS.academic.trim();
+    if (isLegacyAutoPreset) {
+      this.customPrompt = '';
+      localStorage.removeItem('layouttrans_custom_prompt');
+    } else {
+      this.customPrompt = existingPrompt;
+    }
 
     const savedStyleMode = localStorage.getItem('layouttrans_style_mode');
-    this.translationStyleMode = savedStyleMode === 'standard' ? 'standard' : 'explain';
+    this.translationStyleMode = savedStyleMode === 'explain' ? 'explain' : 'standard';
 
+    this.sourceLanguage = localStorage.getItem('layouttrans_source_lang') || 'auto';
     const savedTargetLang = localStorage.getItem('layouttrans_target_lang') || 'vi';
     this.targetLanguage = TARGET_LANGUAGES[savedTargetLang] ? savedTargetLang : 'vi';
 
@@ -584,12 +592,18 @@ class LayoutTransApp {
     this.appearanceStudioModal = document.getElementById('appearanceStudioModal');
     this.closeAppearanceStudioBtn = document.getElementById('closeAppearanceStudioBtn');
     this.doneAppearanceStudioBtn = document.getElementById('doneAppearanceStudioBtn');
+    this.studioTabGeneralBtn = document.getElementById('studioTabGeneralBtn');
     this.studioTabThemeBtn = document.getElementById('studioTabThemeBtn');
     this.studioTabTextFormatBtn = document.getElementById('studioTabTextFormatBtn');
+    this.generalStudioSection = document.getElementById('generalStudioSection');
     this.themeStudioSection = document.getElementById('themeStudioSection');
     this.textFormatStudioSection = document.getElementById('textFormatStudioSection');
     this.translationStyleModeSelect = document.getElementById('translationStyleModeSelect');
+    this.sourceLanguageSelect = document.getElementById('sourceLanguageSelect');
     this.targetLanguageSelect = document.getElementById('targetLanguageSelect');
+    this.studioStyleModeSelect = document.getElementById('studioStyleModeSelect');
+    this.studioSourceLangSelect = document.getElementById('studioSourceLangSelect');
+    this.studioTargetLangSelect = document.getElementById('studioTargetLangSelect');
 
     // Figure Lightbox Modal
     this.figureLightboxModal = document.getElementById('figureLightboxModal');
@@ -640,15 +654,41 @@ class LayoutTransApp {
     if (this.chunkSizeInput) this.chunkSizeInput.value = String(this.chunkSize);
     if (this.chunkSizeDisplay) this.chunkSizeDisplay.textContent = `${this.chunkSize} trang`;
     if (this.customPromptInput) this.customPromptInput.value = this.customPrompt;
-    if (this.translationStyleModeSelect) this.translationStyleModeSelect.value = this.translationStyleMode;
-    if (this.targetLanguageSelect) this.targetLanguageSelect.value = this.targetLanguage;
+    this.syncTranslationOptionInputs();
     this.updateTranslatedPaneTitle();
     this.applyPageCardMode(false);
     this.syncTypographyInputsFromState();
-    this.setViewMode(this.viewMode, false);
+    this.updateWorkspaceBodyClasses();
     if (this.paneOriginal && this.paneTranslated && this.paneSplitPct !== 50) {
       this.paneOriginal.style.flex = `0 0 ${this.paneSplitPct}%`;
       this.paneTranslated.style.flex = `0 0 ${100 - this.paneSplitPct}%`;
+    }
+  }
+
+  syncTranslationOptionInputs() {
+    if (this.translationStyleModeSelect) this.translationStyleModeSelect.value = this.translationStyleMode;
+    if (this.studioStyleModeSelect) this.studioStyleModeSelect.value = this.translationStyleMode;
+    if (this.sourceLanguageSelect) this.sourceLanguageSelect.value = this.sourceLanguage;
+    if (this.studioSourceLangSelect) this.studioSourceLangSelect.value = this.sourceLanguage;
+    if (this.targetLanguageSelect) this.targetLanguageSelect.value = this.targetLanguage;
+    if (this.studioTargetLangSelect) this.studioTargetLangSelect.value = this.targetLanguage;
+  }
+
+  updateWorkspaceBodyClasses() {
+    const isLibrary = this.dropzoneContainer && this.dropzoneContainer.style.display !== 'none';
+    const hasDoc = Boolean(this.currentFile || (Array.isArray(this.chunks) && this.chunks.length > 0));
+    document.body.classList.toggle('is-library-view', Boolean(isLibrary));
+    document.body.classList.toggle('no-doc-loaded', !hasDoc);
+    if (this.openLibraryBtn) {
+      this.openLibraryBtn.classList.toggle('active', Boolean(isLibrary));
+    }
+    if (isLibrary) {
+      this.viewSplitBtn?.classList.remove('active');
+      this.viewTransBtn?.classList.remove('active');
+      this.viewOrigBtn?.classList.remove('active');
+      this.syncScrollBtn?.classList.remove('active');
+    } else if (this.syncScrollBtn) {
+      this.syncScrollBtn.classList.toggle('active', Boolean(this.syncScroll));
     }
   }
 
@@ -685,13 +725,19 @@ class LayoutTransApp {
     }
   }
 
-  switchAppearanceStudioTab(tabName = 'theme') {
-    const activeTab = tabName === 'text-format' ? 'text-format' : 'theme';
+  switchAppearanceStudioTab(tabName = 'general') {
+    const activeTab = ['general', 'theme', 'text-format'].includes(tabName) ? tabName : 'general';
+    if (this.studioTabGeneralBtn) {
+      this.studioTabGeneralBtn.classList.toggle('active', activeTab === 'general');
+    }
     if (this.studioTabThemeBtn) {
       this.studioTabThemeBtn.classList.toggle('active', activeTab === 'theme');
     }
     if (this.studioTabTextFormatBtn) {
       this.studioTabTextFormatBtn.classList.toggle('active', activeTab === 'text-format');
+    }
+    if (this.generalStudioSection) {
+      this.generalStudioSection.style.display = activeTab === 'general' ? 'block' : 'none';
     }
     if (this.themeStudioSection) {
       this.themeStudioSection.style.display = activeTab === 'theme' ? 'block' : 'none';
@@ -701,8 +747,10 @@ class LayoutTransApp {
     }
   }
 
-  openAppearanceStudio(defaultTab = 'theme') {
+  openAppearanceStudio(defaultTab = 'general') {
     if (!this.appearanceStudioModal) return;
+    this.syncTranslationOptionInputs();
+    if (this.customPromptInput) this.customPromptInput.value = this.customPrompt;
     this.syncTypographyInputsFromState();
     this.syncColorStudioInputs();
     this.switchAppearanceStudioTab(defaultTab);
@@ -809,7 +857,10 @@ class LayoutTransApp {
       this.quickThemeSelector.addEventListener('change', (e) => this.setTheme(e.target.value));
     }
     if (this.openAppearanceStudioBtn) {
-      this.openAppearanceStudioBtn.addEventListener('click', () => this.openAppearanceStudio('theme'));
+      this.openAppearanceStudioBtn.addEventListener('click', () => this.openAppearanceStudio('general'));
+    }
+    if (this.studioTabGeneralBtn) {
+      this.studioTabGeneralBtn.addEventListener('click', () => this.switchAppearanceStudioTab('general'));
     }
     if (this.studioTabThemeBtn) {
       this.studioTabThemeBtn.addEventListener('click', () => this.switchAppearanceStudioTab('theme'));
@@ -838,25 +889,50 @@ class LayoutTransApp {
         this.applyPageCardMode(true);
       });
     }
+    const handleStyleModeChange = (val) => {
+      this.translationStyleMode = val === 'explain' ? 'explain' : 'standard';
+      localStorage.setItem('layouttrans_style_mode', this.translationStyleMode);
+      this.syncTranslationOptionInputs();
+      const label = this.translationStyleMode === 'explain'
+        ? 'Dịch + Giải thích thuật ngữ'
+        : 'Bản dịch gốc';
+      this.reloadChunksForActiveOptions();
+      this.showToast(`Đã chọn chế độ: ${label}`, 'info');
+    };
     if (this.translationStyleModeSelect) {
-      this.translationStyleModeSelect.addEventListener('change', (e) => {
-        this.translationStyleMode = e.target.value === 'standard' ? 'standard' : 'explain';
-        localStorage.setItem('layouttrans_style_mode', this.translationStyleMode);
-        const label = this.translationStyleMode === 'explain'
-          ? 'Dịch + Giải thích thuật ngữ'
-          : 'Bản dịch gốc';
-        this.showToast(`Đã chọn chế độ: ${label}`, 'info');
-      });
+      this.translationStyleModeSelect.addEventListener('change', (e) => handleStyleModeChange(e.target.value));
     }
+    if (this.studioStyleModeSelect) {
+      this.studioStyleModeSelect.addEventListener('change', (e) => handleStyleModeChange(e.target.value));
+    }
+
+    const handleSourceLangChange = (val) => {
+      this.sourceLanguage = val || 'auto';
+      localStorage.setItem('layouttrans_source_lang', this.sourceLanguage);
+      this.syncTranslationOptionInputs();
+      this.showToast(`Ngôn ngữ nguồn: ${this.sourceLanguage === 'auto' ? 'Tự động phát hiện' : this.sourceLanguage}`, 'info');
+    };
+    if (this.sourceLanguageSelect) {
+      this.sourceLanguageSelect.addEventListener('change', (e) => handleSourceLangChange(e.target.value));
+    }
+    if (this.studioSourceLangSelect) {
+      this.studioSourceLangSelect.addEventListener('change', (e) => handleSourceLangChange(e.target.value));
+    }
+
+    const handleTargetLangChange = (val) => {
+      this.targetLanguage = TARGET_LANGUAGES[val] ? val : 'vi';
+      localStorage.setItem('layouttrans_target_lang', this.targetLanguage);
+      this.syncTranslationOptionInputs();
+      this.updateTranslatedPaneTitle();
+      const langCfg = this.getTargetLangConfig();
+      this.reloadChunksForActiveOptions();
+      this.showToast(`Đã chọn ngôn ngữ đích: ${langCfg.name}`, 'info');
+    };
     if (this.targetLanguageSelect) {
-      this.targetLanguageSelect.addEventListener('change', (e) => {
-        const val = e.target.value;
-        this.targetLanguage = TARGET_LANGUAGES[val] ? val : 'vi';
-        localStorage.setItem('layouttrans_target_lang', this.targetLanguage);
-        this.updateTranslatedPaneTitle();
-        const langCfg = this.getTargetLangConfig();
-        this.showToast(`Đã chọn ngôn ngữ đích: ${langCfg.name}`, 'info');
-      });
+      this.targetLanguageSelect.addEventListener('change', (e) => handleTargetLangChange(e.target.value));
+    }
+    if (this.studioTargetLangSelect) {
+      this.studioTargetLangSelect.addEventListener('change', (e) => handleTargetLangChange(e.target.value));
     }
     if (this.toggleCleanModeBtn) {
       this.toggleCleanModeBtn.addEventListener('click', () => this.toggleCleanReadingMode());
@@ -1016,11 +1092,10 @@ class LayoutTransApp {
           this.customPromptInput.value = this.customPrompt;
         }
         localStorage.setItem('layouttrans_custom_prompt', this.customPrompt);
-        localStorage.setItem('layouttrans_newbie_prompt_v1', '1');
-        const label = presetKey === 'newbie'
-          ? '🌱 Chế độ Người mới tập đọc nghiên cứu'
-          : (presetKey === 'academic' ? '🎓 Chế độ Học thuật chuẩn' : 'Đã xóa trống chỉ thị bổ sung');
-        this.showToast(`Đã áp dụng & tự động lưu: ${label}`, 'success');
+        this.showToast(
+          presetKey === 'clear' ? 'Đã xóa trống chỉ thị bổ sung' : 'Đã lưu chỉ thị bổ sung',
+          'success'
+        );
       });
     });
 
@@ -1427,12 +1502,13 @@ class LayoutTransApp {
       this.pdfPageIndicator.textContent = `1 / ${this.totalPages}`;
 
       this.buildChunks();
+      this.resetEmptyTranslatedPlaceholder();
 
       // Switch to Dual Pane View
       this.dropzoneContainer.style.display = 'none';
       this.dualPaneContainer.style.display = 'flex';
-      if (this.openLibraryBtn) this.openLibraryBtn.classList.remove('active');
       this.setViewMode(this.viewMode, false);
+      this.updateWorkspaceBodyClasses();
       this.resetDocBtn.style.display = 'inline-flex';
       this.startTranslateBtn.disabled = true;
 
@@ -1440,13 +1516,13 @@ class LayoutTransApp {
       await this.renderPdfPages();
       this.startTranslateBtn.disabled = false;
 
-      // Restore cached translated pages if available for this PDF
+      // Restore cached translated pages if available for this PDF + active mode/lang
       const restoredCount = this.restoreCachedTranslationsForCurrentDoc();
       await this.saveCurrentDocToLibrary();
       if (restoredCount > 0) {
-        this.showToast(`⚡ Đã tự động khôi phục ${restoredCount}/${this.totalPages} trang đã dịch từ Kệ sách!`, 'success');
+        this.showToast(`Đã khôi phục ${restoredCount}/${this.totalPages} trang đã dịch từ Kệ sách!`, 'success');
       } else {
-        this.showToast(`Đã nạp ${this.totalPages} trang thành ${this.chunks.length} batch (${this.chunkSize} trang/request).`, 'success');
+        this.showToast(`Đã nạp ${this.totalPages} trang. Hãy kiểm tra Chế độ dịch và bấm Bắt đầu dịch.`, 'success');
       }
     } catch (err) {
       console.error('Lỗi khi nạp PDF:', err);
@@ -1667,6 +1743,8 @@ class LayoutTransApp {
       fileSize: this.currentFile.size || 0,
       totalPages: this.totalPages || meta.translatedCount,
       translatedPages: meta.translatedCount,
+      styleMode: this.translationStyleMode || 'standard',
+      targetLanguage: this.targetLanguage || 'vi',
       paperTitleVi: meta.paperTitleVi,
       paperCategory: meta.paperCategory,
       updatedAt: Date.now(),
@@ -1782,7 +1860,20 @@ class LayoutTransApp {
       return;
     }
 
-    const spineColors = ['', 'spine-emerald', 'spine-amber', 'spine-rose', 'spine-cyan', 'spine-violet'];
+    const coverPalettes = [
+      'cover-navy', 'cover-emerald', 'cover-indigo', 'cover-crimson',
+      'cover-teal', 'cover-amber', 'cover-plum', 'cover-slate'
+    ];
+    const extractMonogram = (titleText) => {
+      const cleaned = String(titleText || 'DOC')
+        .replace(/[^a-zA-ZÀ-ỹ0-9\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (cleaned.length === 0) return 'PDF';
+      if (cleaned.length === 1) return cleaned[0].slice(0, 2).toUpperCase();
+      return (cleaned[0][0] + cleaned[1][0]).toUpperCase();
+    };
     const formatTimeAgo = ts => {
       if (!ts) return 'Vừa lưu';
       const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
@@ -1795,35 +1886,39 @@ class LayoutTransApp {
     };
 
     this.libraryBookshelfGrid.innerHTML = filtered.map((book, idx) => {
-      const hashSeed = String(book.docId || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), idx);
-      const spineClass = spineColors[hashSeed % spineColors.length];
+      const hashSeed = String(book.docId || book.fileName || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), idx * 17);
+      const coverClass = coverPalettes[hashSeed % coverPalettes.length];
       const total = Math.max(1, book.totalPages || book.translatedPages || 1);
       const done = Math.min(total, book.translatedPages || 0);
       const isComplete = done >= total && done > 0;
-      const hasPdfBinary = Boolean(book.pdfArrayBuffer);
-      const sizeMb = book.fileSize ? `${(book.fileSize / (1024 * 1024)).toFixed(1)} MB • ` : '';
+      const sizeMb = book.fileSize ? `${(book.fileSize / (1024 * 1024)).toFixed(1)} MB · ` : '';
+      const titleDisplay = book.paperTitleVi || book.fileName;
+      const monogram = extractMonogram(titleDisplay);
 
       return `
-        <article class="book-card" data-doc-id="${this.escapeHtml(book.docId)}" title="Nhấn để mở đọc & học trực tiếp: ${this.escapeHtml(book.paperTitleVi)}">
-          <div class="book-spine ${spineClass}"></div>
+        <article class="book-card" data-doc-id="${this.escapeHtml(book.docId)}" title="${this.escapeHtml(titleDisplay)}">
+          <div class="book-cover-thumb ${coverClass}" aria-hidden="true">
+            <span class="book-cover-monogram">${this.escapeHtml(monogram)}</span>
+            <span class="book-cover-pages">${total} tr.</span>
+          </div>
           <div class="book-content">
             <div>
               <div class="book-top-meta">
-                <span class="book-category-tag">${this.escapeHtml(book.paperCategory || 'Nghiên cứu khoa học')}</span>
+                <span class="book-category-tag">${this.escapeHtml(book.paperCategory || 'Tài liệu nghiên cứu')}</span>
                 <span class="book-date">${formatTimeAgo(book.updatedAt)}</span>
               </div>
-              <h4 class="book-title">${this.escapeHtml(book.paperTitleVi || book.fileName)}</h4>
-              <div class="book-filename">📄 ${this.escapeHtml(book.fileName)} (${sizeMb}${total} trang)</div>
+              <h4 class="book-title">${this.escapeHtml(titleDisplay)}</h4>
+              <div class="book-filename">${this.escapeHtml(book.fileName)} · ${sizeMb}${total} trang</div>
             </div>
             <div class="book-footer">
               <span class="book-progress-pill ${isComplete ? '' : 'partial'}">
-                ${isComplete ? `✅ Đã dịch đủ ${done}/${total} trang` : `⏳ Đã dịch ${done}/${total} trang`}
+                ${isComplete ? '✓ Đã dịch' : `⏳ ${done}/${total} tr.`}
               </span>
               <div class="book-actions">
-                <button type="button" class="book-open-btn" data-open-doc="${this.escapeHtml(book.docId)}">
-                  ${hasPdfBinary ? '📖 Mở đọc song song' : '📖 Mở đọc bản dịch'}
+                <button type="button" class="book-open-btn" data-open-doc="${this.escapeHtml(book.docId)}">Mở đọc</button>
+                <button type="button" class="book-delete-btn" data-delete-doc="${this.escapeHtml(book.docId)}" title="Xóa khỏi Kệ sách" aria-label="Xóa tài liệu">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 </button>
-                <button type="button" class="book-delete-btn" data-delete-doc="${this.escapeHtml(book.docId)}" title="Xóa khỏi Kệ sách">🗑️</button>
               </div>
             </div>
           </div>
@@ -1848,6 +1943,23 @@ class LayoutTransApp {
   async openLibraryBook(docId) {
     const book = this.libraryBooks.find(b => b.docId === docId);
     if (!book) return;
+
+    // Infer style mode & target language from the clicked library book so opening it restores its exact translation
+    if (book.styleMode === 'standard' || book.styleMode === 'explain') {
+      this.translationStyleMode = book.styleMode;
+      localStorage.setItem('layouttrans_style_mode', this.translationStyleMode);
+    } else if (/^layouttrans_cache_v2_/.test(docId)) {
+      const sampleHtml = Object.values(book.pageResults || {})[0]?.html || '';
+      if (/term-explain|hiểu đơn giản/i.test(sampleHtml)) {
+        this.translationStyleMode = 'explain';
+      }
+    }
+    if (book.targetLanguage && TARGET_LANGUAGES[book.targetLanguage]) {
+      this.targetLanguage = book.targetLanguage;
+      localStorage.setItem('layouttrans_target_lang', this.targetLanguage);
+    }
+    this.syncTranslationOptionInputs();
+    this.updateTranslatedPaneTitle();
 
     // Ensure localStorage also has the book's cached pageResults so restoreCachedTranslationsForCurrentDoc finds them all
     if (book.pageResults && Object.keys(book.pageResults).length > 0) {
@@ -1883,16 +1995,16 @@ class LayoutTransApp {
     this.buildChunks();
     this.dropzoneContainer.style.display = 'none';
     this.dualPaneContainer.style.display = 'flex';
-    if (this.openLibraryBtn) this.openLibraryBtn.classList.remove('active');
     this.resetDocBtn.style.display = 'inline-flex';
     this.setViewMode('translation-only', false);
+    this.updateWorkspaceBodyClasses();
 
     this.pdfPagesRenderContainer.innerHTML = `
       <div class="empty-state-placeholder" style="padding:2.5rem 1.5rem;">
         <div class="empty-illustration">📄</div>
         <h3>Bản dịch đã mở từ Kệ sách</h3>
         <p style="margin-bottom:1rem;">Tài liệu này được lưu trong bộ nhớ đệm trước khi bật lưu file PDF gốc tự động. Nếu muốn xem PDF gốc song song bên trái, hãy chọn lại file PDF gốc 1 lần (lần sau app sẽ tự nhớ luôn file PDF!).</p>
-        <button type="button" class="btn btn-primary" id="reattachPdfForBookBtn">📂 Chọn file PDF gốc (${this.escapeHtml(book.fileName)})</button>
+        <button type="button" class="btn btn-primary" id="reattachPdfForBookBtn">Chọn file PDF gốc (${this.escapeHtml(book.fileName)})</button>
       </div>
     `;
     const reattachBtn = document.getElementById('reattachPdfForBookBtn');
@@ -1902,7 +2014,7 @@ class LayoutTransApp {
 
     const restored = this.restoreCachedTranslationsForCurrentDoc();
     this.applyTranslationTypography();
-    this.showToast(`📖 Đã mở "${book.paperTitleVi}" (${restored}/${this.totalPages} trang đã dịch) từ Kệ sách!`, 'success');
+    this.showToast(`Đã mở "${book.paperTitleVi}" (${restored}/${this.totalPages} trang đã dịch) từ Kệ sách!`, 'success');
   }
 
   async deleteLibraryBook(docId) {
@@ -1927,11 +2039,42 @@ class LayoutTransApp {
     }
     this.dualPaneContainer.style.display = 'none';
     this.dropzoneContainer.style.display = 'flex';
-    if (this.openLibraryBtn) this.openLibraryBtn.classList.add('active');
+    this.updateWorkspaceBodyClasses();
     this.renderLibraryBookshelf();
   }
 
+  resetEmptyTranslatedPlaceholder() {
+    if (!this.translatedContent) return;
+    this.translatedContent.innerHTML = `
+      <div class="empty-state-placeholder">
+        <div class="empty-illustration">📖</div>
+        <h3>Sẵn sàng chuyển ngữ</h3>
+        <p>Chọn <strong>Chế độ</strong> &amp; <strong>Ngôn ngữ</strong> ở thanh công cụ phía trên rồi bấm <strong>"Bắt đầu dịch"</strong>.</p>
+      </div>
+    `;
+  }
+
+  reloadChunksForActiveOptions() {
+    if (!this.currentFile || this.isTranslating) return;
+    this.buildChunks();
+    this.resetEmptyTranslatedPlaceholder();
+    if (this.progressSection) this.progressSection.style.display = 'none';
+    this.startBtnLabel.textContent = 'Bắt đầu dịch';
+    const restored = this.restoreCachedTranslationsForCurrentDoc();
+    if (restored > 0) {
+      this.showToast(`Đã nạp ${restored}/${this.totalPages} trang từ bộ nhớ đệm cho chế độ hiện tại.`, 'info');
+    }
+  }
+
   getDocCacheKey() {
+    if (!this.currentFile) return null;
+    const safeName = String(this.currentFile.name || 'doc').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const modeTag = this.translationStyleMode || 'standard';
+    const langTag = this.targetLanguage || 'vi';
+    return `layouttrans_cache_v3_${safeName}_${this.currentFile.size || 0}_${this.totalPages || 0}_${modeTag}_${langTag}`;
+  }
+
+  getLegacyV2DocCacheKey() {
     if (!this.currentFile) return null;
     const safeName = String(this.currentFile.name || 'doc').replace(/[^a-zA-Z0-9._-]/g, '_');
     return `layouttrans_cache_v2_${safeName}_${this.currentFile.size || 0}_${this.totalPages || 0}`;
@@ -1940,10 +2083,20 @@ class LayoutTransApp {
   loadCachedPageResultsMap() {
     const key = this.getDocCacheKey();
     if (!key) return new Map();
+    const legacyKey = this.getLegacyV2DocCacheKey();
+    const modeTag = this.translationStyleMode || 'standard';
+    const langTag = this.targetLanguage || 'vi';
     const map = new Map();
     const curFileName = String(this.currentFile?.name || '').toLowerCase();
+
+    // Only reuse legacy v2 cache if its detected style matches the active mode (never leak 'explain' cache into 'standard' mode!)
     const libBook = this.libraryBooks.find(b => b.docId === key)
-      || (curFileName ? this.libraryBooks.find(b => String(b.fileName || '').toLowerCase() === curFileName) : null);
+      || (curFileName ? this.libraryBooks.find(b => (
+        String(b.fileName || '').toLowerCase() === curFileName
+        && (b.styleMode || (modeTag === 'explain' ? 'explain' : '')) === modeTag
+        && (b.targetLanguage || 'vi') === langTag
+      )) : null);
+
     if (libBook?.pageResults && typeof libBook.pageResults === 'object') {
       Object.entries(libBook.pageResults).forEach(([pageStr, pageResult]) => {
         const pageNum = parseInt(pageStr, 10);
@@ -1953,17 +2106,23 @@ class LayoutTransApp {
       });
     }
     try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
+      const candidateKeys = [key];
+      if (legacyKey && langTag === 'vi') candidateKeys.push(legacyKey);
+      for (const candKey of candidateKeys) {
+        const raw = localStorage.getItem(candKey);
+        if (!raw) continue;
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          Object.entries(parsed).forEach(([pageStr, pageResult]) => {
-            const pageNum = parseInt(pageStr, 10);
-            if (Number.isInteger(pageNum) && pageResult?.html && pageResult?.qa?.passed) {
-              map.set(pageNum, pageResult);
-            }
-          });
+        if (!parsed || typeof parsed !== 'object') continue;
+        if (candKey === legacyKey && modeTag === 'standard') {
+          const hasExplainMarkers = Object.values(parsed).some(pr => /hiểu đơn giản|term-explain/i.test(pr?.html || ''));
+          if (hasExplainMarkers) continue;
         }
+        Object.entries(parsed).forEach(([pageStr, pageResult]) => {
+          const pageNum = parseInt(pageStr, 10);
+          if (Number.isInteger(pageNum) && pageResult?.html && pageResult?.qa?.passed && !map.has(pageNum)) {
+            map.set(pageNum, pageResult);
+          }
+        });
       }
     } catch (e) {}
     return map;
@@ -3605,15 +3764,15 @@ class LayoutTransApp {
     template.innerHTML = html;
     const root = template.content;
 
-    // 1. Hoist full-width header elements (h1, authors-block, abstract-box, paper-cover-institution, paper-journal-meta) out of .layout-2col
+    // 1. Hoist full-width top cover elements (h1, authors-block, paper-cover-institution, paper-journal-meta, meta-header-row, doc-kicker, sidebar-abstract-grid) out of .layout-2col
     [...root.querySelectorAll('.layout-2col, .book-columns-2')].forEach(grid => {
-      const toHoist = [...grid.querySelectorAll('h1, .authors-block, .abstract-box, .paper-cover-institution, .paper-journal-meta')];
+      const toHoist = [...grid.querySelectorAll('h1, .authors-block, .paper-cover-institution, .paper-journal-meta, .meta-header-row, .doc-kicker, .sidebar-abstract-grid')];
       toHoist.forEach(el => {
         grid.parentNode.insertBefore(el, grid);
       });
     });
 
-    // 2. Demote top journal / category kicker into subtle .paper-journal-meta
+    // 2. Demote top journal / category kicker into subtle .paper-journal-meta (skip already-structured .meta-header-row / .doc-kicker / .sidebar-abstract-grid)
     const h1 = root.querySelector('h1');
     const journalKickerRegex = /\bnpj\b|digital medicine|y học kỹ thuật số|\bperspective\b|bình luận|nhận định|chuyên đề|nature|springer|elsevier|original article|review article|commentary|ai and ethics|doi\.org|\bdoi\s*:/i;
     if (h1) {
@@ -3621,7 +3780,7 @@ class LayoutTransApp {
       while (prev) {
         const prevSibling = prev.previousElementSibling;
         const txt = (prev.textContent || '').replace(/\s+/g, ' ').trim();
-        if (txt && txt.length < 240 && !prev.matches('figure, table, .table-scroll, .source-page-toolbar')) {
+        if (txt && txt.length < 240 && !prev.matches('figure, table, .table-scroll, .source-page-toolbar, .meta-header-row, .doc-kicker, .paper-journal-meta, .paper-cover-institution')) {
           const metaDiv = document.createElement('div');
           metaDiv.className = 'paper-journal-meta';
           metaDiv.textContent = txt;
@@ -3631,7 +3790,7 @@ class LayoutTransApp {
       }
     } else if (pageNum === 1) {
       const firstEl = root.firstElementChild;
-      if (firstEl && /^(H2|H3|P|DIV)$/.test(firstEl.tagName)) {
+      if (firstEl && /^(H2|H3|P|DIV)$/.test(firstEl.tagName) && !firstEl.matches('.meta-header-row, .doc-kicker, .sidebar-abstract-grid')) {
         const txt = (firstEl.textContent || '').replace(/\s+/g, ' ').trim();
         if (txt.length > 0 && txt.length < 240 && journalKickerRegex.test(txt)) {
           const metaDiv = document.createElement('div');
@@ -3653,31 +3812,21 @@ class LayoutTransApp {
       });
     });
 
-    // 4. Fix inverted [RightCol, LeftCol] inside .layout-2col (caused by PDF streams where RightCol objects precede LeftCol)
-    //    and unwrap .layout-2col into sequential full-width reading order so columns never jump across pages or leave half-page gaps
+    // 4. Preserve multi-column layout faithfully: only reorder inverted [RightCol, LeftCol] inside .layout-2col
     this.repairKnownColumnStreamSplices(root);
 
     [...root.querySelectorAll('.layout-2col, .book-columns-2')].forEach(grid => {
-      [...grid.querySelectorAll('figure')].forEach(fig => {
-        if (grid.parentNode) {
-          grid.parentNode.insertBefore(fig, grid.nextSibling);
-        }
-      });
-
       const cols = [...grid.children].filter(c => c.tagName === 'DIV');
       if (cols.length === 2 && this.areColumnsInverted(cols[0], cols[1], pageNum)) {
         grid.insertBefore(cols[1], cols[0]);
       }
-
-      const orderedNodes = [];
-      [...grid.children].forEach(child => {
-        if (child.tagName === 'DIV' && !child.classList.length) {
-          orderedNodes.push(...child.childNodes);
-        } else {
-          orderedNodes.push(child);
-        }
-      });
-      grid.replaceWith(...orderedNodes);
+      // If any column is completely empty (after hoisting header items), unwrap gracefully; otherwise KEEP 2-column layout!
+      const nonEmptyCols = cols.filter(c => (c.textContent || '').trim().length > 0 || c.querySelector('figure, table'));
+      if (nonEmptyCols.length === 1) {
+        grid.replaceWith(...nonEmptyCols[0].childNodes);
+      } else if (nonEmptyCols.length === 0) {
+        grid.remove();
+      }
     });
 
     this.repairKnownColumnStreamSplices(root);
@@ -4193,27 +4342,15 @@ class LayoutTransApp {
   cleanAndStitchProseInContainer(root) {
     if (!root) return;
 
-    // 1. Repair any PDF column-stream splices, unwrap any remaining 2-column grids, and consolidate footnotes
+    // 1. Repair PDF column-stream splices, preserve multi-column grids, and consolidate footnotes
     this.repairKnownColumnStreamSplices(root);
     [...root.querySelectorAll('.layout-2col, .book-columns-2')].forEach(grid => {
       const pageSec = grid.closest('section.source-page[data-source-page]');
       const pageNum = parseInt(pageSec?.getAttribute('data-source-page') || '1', 10) || 1;
-      [...grid.querySelectorAll('figure')].forEach(fig => {
-        if (grid.parentNode) grid.parentNode.insertBefore(fig, grid.nextSibling);
-      });
       const cols = [...grid.children].filter(c => c.tagName === 'DIV');
       if (cols.length === 2 && this.areColumnsInverted(cols[0], cols[1], pageNum)) {
         grid.insertBefore(cols[1], cols[0]);
       }
-      const orderedNodes = [];
-      [...grid.children].forEach(child => {
-        if (child.tagName === 'DIV' && !child.className) {
-          orderedNodes.push(...child.childNodes);
-        } else {
-          orderedNodes.push(child);
-        }
-      });
-      grid.replaceWith(...orderedNodes);
     });
     this.extractPageFootnotesToBottom(root);
     this.consolidateDocumentFootnotes(root);
@@ -4377,10 +4514,11 @@ class LayoutTransApp {
       }
     }
 
-    // 3. Apply visual formatting for bilingual terms + "[hiểu đơn giản: ...]", interactive links for footnotes/citations, and Auto TOC
+    // 3. Apply visual formatting for bilingual terms + "[hiểu đơn giản: ...]" (only in explain mode), and interactive links for footnotes/citations
+    //    Auto TOC is added ONLY during HTML export so live view & PDF print stay faithful to the original PDF!
     this.formatBeginnerExplanationsAndTerms(root);
     this.linkifyCitationsAndFootnotes(root);
-    this.generateAutoTableOfContents(root);
+    root.querySelectorAll('.auto-doc-toc-box').forEach(el => el.remove());
   }
 
   generateAutoTableOfContents(root) {
@@ -4431,6 +4569,27 @@ class LayoutTransApp {
 
   formatBeginnerExplanationsAndTerms(root) {
     if (!root) return;
+    // In 'standard' mode ("Bản dịch gốc"), never auto-bold English parentheticals or render "[hiểu đơn giản: ...]" notes
+    if (this.translationStyleMode === 'standard') {
+      root.querySelectorAll('.term-explain').forEach(el => el.remove());
+      root.querySelectorAll('.term-gloss, .term-vi, .term-en').forEach(span => {
+        span.replaceWith(...span.childNodes);
+      });
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      const nodesToClean = [];
+      let n;
+      while ((n = walker.nextNode())) {
+        if (/\[hiểu đơn giản:\s*[^\]]+\]/i.test(n.nodeValue || '')) {
+          nodesToClean.push(n);
+        }
+      }
+      nodesToClean.forEach(t => {
+        t.nodeValue = t.nodeValue.replace(/\s*\[hiểu đơn giản:\s*[^\]]+\]/gi, '');
+      });
+      root.normalize();
+      return;
+    }
+
     const blocks = [...root.querySelectorAll('p, li, td, blockquote')].filter(el => (
       !el.closest('.references-section, .authors-block, .source-page-toolbar, .figure-action-bar')
       && (/\([^()\n]{2,220}\)/.test(el.textContent || '') || (el.textContent || '').toLowerCase().includes('hiểu đơn giản') || el.querySelector('.term-gloss, .term-vi, .term-en, .term-explain'))
@@ -5376,16 +5535,36 @@ class LayoutTransApp {
     return notes.length > 0 ? `\nNGỮ CẢNH NỐI CÂU VẮT TRANG (CROSS-PAGE SENTENCE CONTINUITY):\n${notes.join('\n')}\n` : '';
   }
 
+  getEffectiveCustomPrompt() {
+    const raw = (this.customPrompt || '').trim();
+    if (!raw) return '';
+    if (this.translationStyleMode === 'standard') {
+      // Never inject legacy newbie/explanation directives when user chose Standard ("Bản dịch gốc")
+      if (
+        raw === PROMPT_PRESETS.newbie.trim()
+        || /\[hiểu đơn giản|GIẢI THÍCH NGẮN GỌN KHÁI NIỆM KHÓ|CHẾ ĐỘ HỌC TẬP & GIẢI THÍCH/i.test(raw)
+      ) {
+        return '';
+      }
+    }
+    return raw;
+  }
+
   buildTranslationSystemInstruction(pageNumbers, qaFeedback = []) {
     const normalizedPages = Array.isArray(pageNumbers) ? pageNumbers : [pageNumbers];
     const pageList = normalizedPages.join(', ');
     const qaCorrectionNotes = this.buildQaCorrectionNotes(qaFeedback);
     const langCfg = this.getTargetLangConfig();
-    const isExplainMode = this.translationStyleMode !== 'standard';
+    const isExplainMode = this.translationStyleMode === 'explain';
+    const sourceLangLabel = this.sourceLanguage && this.sourceLanguage !== 'auto'
+      ? this.sourceLanguage
+      : 'Tự động phát hiện';
+    const effectiveCustomPrompt = this.getEffectiveCustomPrompt();
+
     const layoutGuide = normalizedPages
       .map(pageNum => {
         const profile = this.getSourcePageProfile(pageNum);
-        return `- Trang ${pageNum}: ${profile?.columnCount === 2 ? 'bố cục hai cột' : 'bố cục một cột/toàn chiều rộng'} (~${profile?.wordCount || 0} từ nguồn)`;
+        return `- Trang ${pageNum}: ${profile?.columnCount === 2 ? 'bố cục hai cột (phải bảo toàn cấu trúc 2 cột như PDF gốc!)' : 'bố cục một cột / toàn chiều rộng'} (~${profile?.wordCount || 0} từ nguồn)`;
       })
       .join('\n');
 
@@ -5403,47 +5582,54 @@ class LayoutTransApp {
 - Khi gặp một THUẬT NGỮ CHUYÊN NGÀNH LÕI, TÊN PHƯƠNG PHÁP, MÔ HÌNH hoặc KHÁI NIỆM HỌC THUẬT xuất hiện LẦN ĐẦU TIÊN:
   + Chỉ in đậm đúng CỤM DANH TỪ THUẬT NGỮ LÕI (tối đa 2–5 từ), mở ngoặc đơn ghi thuật ngữ gốc, và nếu khái niệm đó trừu tượng/khó hiểu thì thêm chú thích cực ngắn [${langCfg.explainTag}: ...] ngay sau.
   + Mẫu chuẩn: <strong class="term-vi">thuật ngữ dịch</strong> <span class="term-gloss">(<strong class="term-en">original term</strong> <em class="term-explain">[${langCfg.explainTag}: giải thích súc tích 1 dòng dễ hiểu]</em>)</span>.
-- KỶ LUẬT CHỐNG RỐI MẮT (CỰC KỲ QUAN TRỌNG):
-  + Chỉ mở ngoặc thuật ngữ gốc + [${langCfg.explainTag}: ...] ở LẦN XUẤT HIỆN ĐẦU TIÊN. Từ lần thứ 2 trở đi (hoặc các từ đã có trong BẢNG THUẬT NGỮ ĐÃ CHỐT), chỉ viết thuật ngữ đã dịch bình thường, TUYỆT ĐỐI KHÔNG mở ngoặc lặp lại!
-  + TUYỆT ĐỐI KHÔNG bôi đậm cả mệnh đề dài hay động từ thông thường phía trước thuật ngữ.
-  + Không mở ngoặc tiếng Anh cho những từ thông thường hiển nhiên (ví dụ: trung tâm dữ liệu, truy cập mở, kết quả, phương pháp...).`
-      : `QUY TẮC SỐ 3 — CHẾ ĐỘ HỌC THUẬT CHUẨN LUKA (ĐỌC MƯỢT NHƯ ẤN PHẨM XUẤT BẢN):
-- Mục tiêu: Bản dịch mượt mà, súc tích, thanh thoát như bài báo xuất bản chính thức.
-- Tái cấu trúc cú pháp mạnh mẽ để thoát ly trật tự từ cứng nhắc của câu gốc; linh hoạt tách câu quá dài thành 2 câu gãy gọn.
-- Giữ nghiêm ngặt thang bậc khẳng định khoa học (appear/seem -> dường như; suggest -> gợi ý rằng; indicate -> chỉ ra; show/reveal -> cho thấy; demonstrate -> chứng tỏ; prove -> chứng minh) và phân biệt rõ tương quan (associated with/correlated with -> có liên quan đến/tương quan với) với nhân quả (cause/lead to -> gây ra/dẫn đến).
-- Chỉ mở ngoặc kèm thuật ngữ gốc ở LẦN XUẤT HIỆN ĐẦU TIÊN cho những thuật ngữ chuyên ngành hẹp thực sự cần đối chiếu hoặc định nghĩa từ viết tắt lần đầu. TUYỆT ĐỐI KHÔNG chèn dòng [${langCfg.explainTag}: ...] trong chế độ Học thuật chuẩn này.`;
+- KỶ LUẬT CHỐNG RỐI MẮT:
+  + Chỉ mở ngoặc thuật ngữ gốc + [${langCfg.explainTag}: ...] ở LẦN XUẤT HIỆN ĐẦU TIÊN. Từ lần thứ 2 trở đi, chỉ viết thuật ngữ đã dịch, KHÔNG mở ngoặc lặp lại.
+  + KHÔNG bôi đậm cả mệnh đề dài hay mở ngoặc cho các từ thông thường hiển nhiên.`
+      : `QUY TẮC SỐ 3 — CHẾ ĐỘ BẢN DỊCH GỐC CHUẨN LUKA (SẠCH SẼ NHƯ SÁCH/TẠP CHÍ XUẤT BẢN):
+- Mục tiêu: Bản dịch **thuần ${langCfg.nativeName}** hoàn chỉnh, súc tích, chính tả hoàn hảo (tuyệt đối không gõ dính từ/mất dấu cách như "tínhêm"), đọc mượt mà như tạp chí gốc được ấn bản sang ${langCfg.nativeName}.
+- Tái cấu trúc cú pháp tự nhiên, bảo toàn bậc khẳng định khoa học (appear/seem -> dường như; suggest -> gợi ý; indicate -> chỉ ra; show/reveal -> cho thấy; demonstrate -> chứng tỏ; prove -> chứng minh; associated with -> liên quan đến).
+- **KỶ LUẬT TUYỆT ĐỐI CỦA BẢN DỊCH GỐC:**
+  + **TUYỆT ĐỐI KHÔNG** chèn bất kỳ chú thích [${langCfg.explainTag}: ...] nào.
+  + **TUYỆT ĐỐI KHÔNG** tự ý mở ngoặc chèn từ tiếng Anh bên cạnh cụm tiếng Việt thông thường hoặc đã có nghĩa tiếng Việt rõ ràng (CẤM viết "giảm sút kỹ năng (deskilling)", "sự phụ thuộc quá mức (overreliance)", "ứng dụng Google Bản đồ (Google Maps)", "tính khả dụng (usability)", "tác giả độc lập (Independent Author)").
+  + Chỉ giữ nguyên trong ngoặc những ký hiệu/tên riêng/trích dẫn thực sự nằm trong ngoặc ở văn bản gốc (ví dụ (Croskerry, 2003), AI) hoặc từ viết tắt chuyên biệt thật sự không có dạng viết thay thế. Không dùng thẻ span.term-gloss hay strong.term-vi.`;
 
-    return `Bạn là Chuyên gia AI Dịch thuật Học thuật Đa ngôn ngữ và Kỹ sư Tái tạo Tài liệu Kỹ thuật số Cấp cao. Tự động phát hiện ngôn ngữ tài liệu nguồn và dịch toàn văn sang ngôn ngữ đích: **${langCfg.name} (${langCfg.nativeName})**.
+    return `Bạn là Chuyên gia AI Dịch thuật Học thuật Đa ngôn ngữ và Kỹ sư Tái tạo Thiết kế Tài liệu Kỹ thuật số Cấp cao (Phong cách Luka-Loop Layout Fidelity).
+- Ngôn ngữ đầu vào: **${sourceLangLabel}**. Ngôn ngữ bản dịch đầu ra: **${langCfg.name} (${langCfg.nativeName})**.
 
-QUY TẮC SỐ 1 — DỊCH TRỌN VẸN 100% SANG ${langCfg.name.toUpperCase()} & CHUẨN HỌC THUẬT:
-- Dịch ĐẦY ĐỦ 100% nội dung từng trang ${pageList} sang **${langCfg.name} (${langCfg.nativeName})** chuẩn xác, tự nhiên.
-- TUYỆT ĐỐI KHÔNG dịch nửa vời, không để sót cột phải, cuối trang hay chú thích chân trang (footnotes). Không tóm tắt, không lược bỏ đoạn văn.
-- Bảo toàn nguyên vẹn tên riêng tác giả, số liệu, năm, trích dẫn [1] hoặc (Author Year), DOI, URL và công thức toán học LaTeX ($...$, $$...$$). Khử gạch nối ngắt dòng PDF. Bỏ số trang đơn lẻ và running header/footer lặp lại ở mép trang.
+QUY TẮC SỐ 1 — DỊCH TRỌN VẸN 100% SANG ${langCfg.name.toUpperCase()} & CHÍNH TẢ CHUẨN XÁC:
+- Dịch ĐẦY ĐỦ 100% nội dung từng trang ${pageList} sang **${langCfg.name} (${langCfg.nativeName})**. Không tóm tắt, không lược bỏ đoạn văn, cột phải hay chú thích chân trang (footnotes).
+- Bảo toàn nguyên vẹn tên riêng tác giả, số liệu, năm, trích dẫn [1] hoặc (Author, Year), DOI, URL và công thức toán học LaTeX ($...$, $$...$$). Khử gạch nối ngắt dòng PDF. Kiểm tra kỹ từng từ ghép ${langCfg.nativeName} không để dính chữ hoặc mất chữ.
 
-QUY TẮC SỐ 2 — CẤU TRÚC KHỐI TRANG, BỐ CỤC CỘT & NỐI CÂU VẮT TRANG:
-- Với MỖI trang, trả về đúng một khối <section class="source-page" data-source-page="N">...</section> (N là số trang vật lý: ${pageList}). Không viết bất kỳ nội dung nào bên ngoài các thẻ section này.
+QUY TẮC SỐ 2 — TÁI TẠO CẤU TRÚC & BỐ CỤC THỊ GIÁC SÁT BẢN PDF GỐC:
+- Với MỖI trang PDF, trả về đúng một khối <section class="source-page" data-source-page="N">...</section> (N là số trang vật lý: ${pageList}). Không viết bất kỳ nội dung nào bên ngoài các thẻ section này.
 - Chỉ dùng HTML ngữ nghĩa: section, h1, h2, h3, h4, p, strong, em, ul, ol, li, table, caption, thead, tbody, tr, th, td, div, span, figure, figcaption, sup, sub, blockquote, br, a.
-- Bố cục nguồn của các trang:
+- Hãy nhìn **trực tiếp ảnh trang PDF đính kèm** để giữ ĐÚNG phân vùng thị giác của bản gốc:
 ${layoutGuide}
-- Với dòng tên tạp chí / DOI ở đầu trang 1: bọc trong <div class="paper-journal-meta"><span class="paper-journal-title">...</span><div class="paper-doi-line">DOI: ...</div></div>.
-- Với danh sách tác giả: bọc trong <div class="authors-block"><div class="author-row"><span class="author-name">Tên tác giả<sup>1</sup></span></div><div class="author-affil"><sup>1</sup> Đơn vị công tác</div></div>.
-- Với phần Tóm tắt: bọc trong <div class="abstract-box"><div class="abstract-title">${langCfg.abstractLabel}</div><p>...</p></div>.
-- Với trang hai cột: bọc phần thân bài hai cột bằng <div class="layout-2col"><div>[nội dung cột trái]</div><div>[nội dung cột phải]</div></div>. Nếu câu bị ngắt từ cuối cột trái sang đầu cột phải, hãy nối liền thành một câu hoàn chỉnh (tuyệt đối không thêm dấu "...").
-- Không chèn <figure> hoặc <table> cắt ngang giữa một đoạn văn đang dở.
+  1. **Metadata & Tiêu đề đầu bài (Trang 1):**
+     - Nếu đỉnh trang có hàng thông tin ngang (Received | Revised | Accepted | DOI), dùng <div class="meta-header-row"><span>...</span><span>...</span></div>. Nếu có nhãn chuyên mục (vd SPECIAL TOPIC ARTICLE / PERSPECTIVE), dùng <div class="doc-kicker">...</div>.
+     - Nếu Tác giả / Đơn vị / Correspondence nằm ở **cột bên trái** ngang hàng với hộp **Tóm tắt (Abstract)** bên phải giống tạp chí (AI Magazine / Nature / v.v.), BẮT BUỘC dùng bố cục 2 vùng bất đối xứng:
+       <div class="sidebar-abstract-grid"><div class="authors-sidebar">...</div><div class="abstract-box"><div class="abstract-title">${langCfg.abstractLabel}</div><p>...</p></div></div>
+     - Nếu Tác giả & Tóm tắt xếp chồng toàn chiều rộng từ trên xuống dưới, mới dùng <div class="authors-block">...</div> và <div class="abstract-box">...</div> nối tiếp nhau.
+  2. **Thân bài hai cột vs Một cột (CỰC KỲ QUAN TRỌNG):**
+     - Nếu thân bài trang gốc chia **2 cột văn bản chảy liên tục** từ đáy cột 1 lên đỉnh cột 2, BẮT BUỘC bọc thân bài 2 cột trong <div class="multi-column-flow cols-2">...</div> (nếu có tiêu đề hoặc bảng/hình lớn vắt ngang qua 2 cột trong bản gốc, gắn class="span-all" vào phần tử đó; nếu có đường kẻ ngăn giữa 2 cột thì dùng class="multi-column-flow cols-2 col-rule").
+     - Nếu trang gốc có 2 khung độc lập đặt song song trái–phải, dùng <div class="layout-2col"><div>[khối trái]</div><div>[khối phải]</div></div>.
+     - Chỉ dùng 1 cột dọc bình thường khi trang gốc thực sự là 1 cột. Không nối gộp khiến bố cục 2 cột biến thành 1 cột!
+     - Nếu câu bị ngắt từ cuối cột trái sang đầu cột phải, nối liền thành một câu hoàn chỉnh (không chèn "..."). Không chèn <figure> hoặc <table> cắt ngang giữa một đoạn văn đang dở.
+  3. **Chân trang (Running Footer):** Nếu cuối trang PDF gốc có dòng copyright / tên tạp chí / link hoặc chú thích chân trang, đưa chú thích vào <div class="page-footnotes">...</div> (nếu là footnote học thuật) hoặc <div class="page-footer-bar">...</div> (nếu là thông tin tạp chí cuối trang 1).
 ${boundaryContext}${glossarySection}
 ${modeSpecificRules}
 
-QUY TẮC SỐ 4 — HÌNH MINH HỌA & SƠ ĐỒ (TINH TẾ, GỌN ĐẸP & TIẾT KIỆM TOKEN):
+QUY TẮC SỐ 4 — HÌNH MINH HỌA & SƠ ĐỒ (SÁT BẢN GỐC & TIẾT KIỆM TOKEN):
 - KHÔNG chèn chữ đè lên ảnh.
 - Với mỗi Hình minh họa / Biểu đồ / Sơ đồ ở trang N:
   1. Tạo thẻ <figure class="paper-figure" data-page="N" data-bbox="[ymin,xmin,ymax,xmax]"> với data-bbox theo thang 0–1000 ôm sát vùng hình gốc.
   2. Đặt <div class="figure-image-slot"></div> ở đầu tiên bên trong <figure>.
-  3. Đặt <figcaption><strong>${langCfg.figurePrefix} ...:</strong> [Dịch đầy đủ 100% chú thích hình sang ${langCfg.nativeName}]. Nếu bên trong hình có các nhãn chữ quan trọng cần dịch, hãy trình bày gọn gàng ngay cuối figcaption trong thẻ <span class="fig-labels-inline"><strong>${langCfg.figLabelsPrefix}</strong> Original Label 1 → Bản dịch 1; Original Label 2 → Bản dịch 2</span> (tuyệt đối không kẻ bảng 3 cột cồng kềnh làm rối trang và tốn token!).</figcaption>.
+  3. Đặt <figcaption><strong>${langCfg.figurePrefix} ...:</strong> [Dịch đầy đủ 100% chú thích hình sang ${langCfg.nativeName}]. Nếu bên trong hình có các nhãn chữ quan trọng cần dịch, trình bày gọn ngay cuối figcaption trong thẻ <span class="fig-labels-inline"><strong>${langCfg.figLabelsPrefix}</strong> Original Label 1 → Bản dịch 1; Original Label 2 → Bản dịch 2</span>.</figcaption>.
 
 QUY TẮC SỐ 5 — BẢNG DỮ LIỆU (TABLES) VÀ TÀI LIỆU THAM KHẢO (REFERENCES):
 - Với Bảng dữ liệu (Table): đặt tiêu đề bảng trong <caption class="table-caption"><strong>${langCfg.tablePrefix} ...:</strong> ...</caption> và dịch đầy đủ 100% các ô trong <div class="table-scroll"><table><caption>...</caption><thead>...</thead><tbody>...</tbody></table></div>.
 - Với Tài liệu tham khảo (References): giữ nguyên tên tác giả, năm, tiêu đề bài báo gốc và link DOI/URL chuẩn quốc tế trong <div class="references-section"><h2>${langCfg.referencesLabel}</h2><ol class="references-list" start="1"><li value="1">...</li></ol></div>.
-${this.customPrompt ? `\nCHỈ THỊ BỔ SUNG TỪ NGƯỜI DÙNG:\n${this.customPrompt}` : ''}
+${effectiveCustomPrompt ? `\nCHỈ THỊ BỔ SUNG TỪ NGƯỜI DÙNG:\n${effectiveCustomPrompt}` : ''}
 ${qaCorrectionNotes ? `\nLẦN SỬA QA BẮT BUỘC — Hãy sửa triệt để các lỗi sau:\n${qaCorrectionNotes}\n` : ''}
 Trả về mã HTML trực tiếp, không bọc trong Markdown code fence (\`\`\`html).`;
   }
@@ -5666,7 +5852,9 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     ]);
     const allowedAttributes = new Set(['class', 'id', 'title', 'data-page', 'data-source-page', 'data-bbox', 'data-rotate', 'data-fignum', 'data-source-label', 'data-ref', 'data-ref-num', 'colspan', 'rowspan', 'href', 'start', 'value']);
     const allowedClasses = new Set([
-      'source-page', 'layout-2col', 'book-columns-2', 'authors-block', 'author-row', 'author-name',
+      'source-page', 'layout-2col', 'book-columns-2', 'multi-column-flow', 'cols-2', 'cols-3', 'col-rule', 'span-all',
+      'sidebar-abstract-grid', 'authors-sidebar', 'meta-header-row', 'doc-kicker', 'page-footer-bar',
+      'authors-block', 'author-row', 'author-name',
       'author-affil', 'abstract-box', 'abstract-title', 'callout', 'callout-note', 'callout-tip', 'callout-warning', 'callout-definition',
       'callout-title', 'note-box', 'paper-cover', 'paper-cover-institution', 'paper-journal-meta', 'paper-journal-title', 'paper-doi-line',
       'paper-cover-meta', 'paper-figure', 'figure-wrapper', 'figure-image-slot', 'source-table-image',
@@ -5983,10 +6171,15 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const isReferencePage = /\breferences\b/i.test(sourceText) || Boolean(structureTemplate.content.querySelector('.references-section'));
     if (pageProfile?.columnCount === 2 && sourceLength >= 700 && !isReferencePage) {
       const columnGrid = structureTemplate.content.querySelector('.layout-2col');
+      const multiColFlow = structureTemplate.content.querySelector('.multi-column-flow.cols-2, .multi-column-flow.cols-3');
+      const sidebarGrid = structureTemplate.content.querySelector('.sidebar-abstract-grid');
       const directColumns = columnGrid
         ? [...columnGrid.children].filter(element => element.tagName === 'DIV')
         : [];
-      if (directColumns.length !== 2 || directColumns.some(column => (column.textContent || '').trim().length < 80)) {
+      const hasValidGrid = directColumns.length === 2 && !directColumns.some(column => (column.textContent || '').trim().length < 80);
+      const hasValidMultiCol = Boolean(multiColFlow && (multiColFlow.textContent || '').trim().length >= 200);
+      const hasValidSidebar = Boolean(sidebarGrid && (sidebarGrid.textContent || '').trim().length >= 200);
+      if (!hasValidGrid && !hasValidMultiCol && !hasValidSidebar) {
         return { passed: false, code: 'TWO_COLUMN_STRUCTURE_MISSING', message: 'chưa giữ đúng hai cột nội dung', lengthRatio };
       }
     }
@@ -7549,6 +7742,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     });
 
     this.cleanAndStitchProseInContainer(fullExportContainer);
+    // Generate Collapsible Auto Table of Contents ONLY for exported Web HTML (not in PDF/Print or split reader)
+    this.generateAutoTableOfContents(fullExportContainer);
     const allContent = fullExportContainer.innerHTML;
     const langCfg = this.getTargetLangConfig();
 
@@ -7762,7 +7957,21 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     .abstract-title { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; text-align: center; margin-bottom: 0.5rem; }
     .book-section, .source-page { margin: 0; padding: 0; }
     .source-page::before, .source-page-toolbar, .figure-action-bar { display: none !important; }
-    .layout-2col, .book-columns-2 { display: block; width: 100%; margin: 0.85rem 0; }
+    .meta-header-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--rs-border); font-family: ${headingCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.74))}px; color: var(--rs-muted); }
+    .doc-kicker { display: inline-block; font-family: ${headingCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.75))}px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--rs-accent); border-bottom: 1.5px solid var(--rs-accent); padding-bottom: 2px; margin-bottom: 6px; }
+    .sidebar-abstract-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr); gap: 1.25rem; align-items: start; margin: 0.85rem 0 1.4rem; }
+    .authors-sidebar { font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.48; color: var(--rs-muted); }
+    .sidebar-abstract-grid .abstract-box { margin: 0; border-top: none; border-bottom: none; border-left: 3px solid var(--rs-accent); }
+    .multi-column-flow.cols-2 { column-count: 2; column-gap: 1.65rem; column-fill: balance; margin: 0.85rem 0; }
+    .multi-column-flow.cols-3 { column-count: 3; column-gap: 1.4rem; column-fill: balance; margin: 0.85rem 0; }
+    .multi-column-flow.col-rule { column-rule: 1px solid var(--rs-border); }
+    .multi-column-flow .span-all { column-span: all; }
+    .multi-column-flow h2, .multi-column-flow h3 { break-after: avoid; page-break-after: avoid; }
+    .multi-column-flow figure, .multi-column-flow .callout, .multi-column-flow .table-scroll { break-inside: avoid; page-break-inside: avoid; }
+    .layout-2col, .book-columns-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.45rem; align-items: start; width: 100%; margin: 0.85rem 0; }
+    .layout-2col > div, .book-columns-2 > div { min-width: 0; }
+    .page-footer-bar { margin-top: 1.2rem; padding-top: 0.45rem; border-top: 1px solid var(--rs-border); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: ${Math.max(11, Math.round(exportFontSize * 0.72))}px; color: var(--rs-muted); }
+    @media screen and (max-width: 760px) { .multi-column-flow.cols-2, .multi-column-flow.cols-3 { column-count: 1; } .layout-2col, .book-columns-2, .sidebar-abstract-grid { grid-template-columns: 1fr; } }
     .page-footnotes { margin-top: 1.1rem; padding-top: 0.5rem; border-top: 1px solid var(--rs-border); font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; color: var(--rs-muted); }
     .page-footnotes p { font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; margin-bottom: 0.35rem; color: var(--rs-muted); }
     .consolidated-footnotes { margin: 1.6rem 0 1.2rem; padding: 0.9rem 1.15rem; background: var(--rs-surface); border-top: 2px solid var(--rs-border); border-bottom: 1px solid var(--rs-border); border-radius: 6px; }
@@ -7821,7 +8030,9 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       .term-en { font-weight: 700; color: ${exportTermEnColor}; background-color: ${exportTermEnBg}; padding: ${exportTermEnPad}; }
       .term-explain { font-style: italic; font-weight: 400; color: ${exportTermExplainColor}; background-color: ${exportTermExplainBg}; padding: ${exportTermExplainPad}; }
       .citation-link, .footnote-link, .footnote-backref, .reference-number-link { color: #1d4ed8; text-decoration: none; }
-      .layout-2col, .book-columns-2 { display: block; width: 100%; margin: 0.35rem 0; }
+      .sidebar-abstract-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr); gap: 0.9rem; margin: 0.45rem 0 0.75rem; }
+      .multi-column-flow.cols-2 { column-count: 2; column-gap: 1.25rem; column-fill: balance; margin: 0.45rem 0; }
+      .layout-2col, .book-columns-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; width: 100%; margin: 0.45rem 0; }
       .table-scroll { overflow: visible; margin: 0.45rem 0; }
       .table-scroll table, table, th, td, .figure-translation-table, .figure-translation-table th, .figure-translation-table td { width: 100%; min-width: 0; font-size: ${+(exportFontSize * 0.72 * 0.82).toFixed(2)}pt; line-height: 1.32; }
       caption.table-caption { font-size: ${+(exportFontSize * 0.72 * 0.88).toFixed(2)}pt; padding: 0 0 4pt 0; color: ${exportHeadingColor}; }
@@ -8155,6 +8366,10 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     if (save) {
       localStorage.setItem('layouttrans_view_mode', this.viewMode);
     }
+    if (this.currentFile && this.dropzoneContainer && this.dualPaneContainer) {
+      this.dropzoneContainer.style.display = 'none';
+      this.dualPaneContainer.style.display = 'flex';
+    }
     this.dualPaneContainer.className = 'dual-pane-container';
     this.viewSplitBtn.classList.toggle('active', this.viewMode === 'split');
     this.viewTransBtn.classList.toggle('active', this.viewMode === 'translation-only');
@@ -8165,6 +8380,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     } else if (this.viewMode === 'original-only') {
       this.dualPaneContainer.classList.add('view-original-only');
     }
+    this.updateWorkspaceBodyClasses();
   }
 
   initPaneResizer() {
@@ -8283,8 +8499,10 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       }
     }
 
-    this.customPrompt = this.customPromptInput.value.trim();
-    localStorage.setItem('layouttrans_custom_prompt', this.customPrompt);
+    if (this.customPromptInput) {
+      this.customPrompt = this.customPromptInput.value.trim();
+      localStorage.setItem('layouttrans_custom_prompt', this.customPrompt);
+    }
 
     if (this.modelSelector) {
       this.selectedModel = this.modelSelector.value;
@@ -8398,7 +8616,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       this.toggleCleanModeBtn.classList.toggle('active', this.cleanReadingMode);
     }
     if (this.cleanReadingMode) {
-      this.showToast('Đã ẩn thanh công cụ. Nhấn Esc hoặc nút góc dưới trái để hiện lại.', 'info');
+      this.showToast('Đã ẩn thanh công cụ. Nhấn Esc hoặc nút góc dưới phải để hiện lại.', 'info');
     }
   }
 

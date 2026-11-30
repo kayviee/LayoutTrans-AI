@@ -27,10 +27,10 @@
   <!-- Docx.js for exporting to Word -->
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=3.1.0">
+  <link rel="stylesheet" href="style.css?v=3.2.0">
 </head>
-<body>
-  <!-- Floating Exit Clean Mode Pill (Visible when Clean Reading Mode is active) -->
+<body class="is-library-view no-doc-loaded">
+  <!-- Floating Exit Clean Mode Pill (Bottom-Right when Clean Reading Mode is active) -->
   <button type="button" class="clean-mode-restore-pill" id="exitCleanModeBtn" style="display: none;" title="Hiện lại thanh công cụ (Phím tắt: Esc hoặc Alt+Z)">
     <span>Hiện thanh công cụ</span>
   </button>
@@ -38,7 +38,24 @@
   <!-- Header / Navigation Bar -->
   <header class="app-header">
     <div class="header-brand" id="headerBrandHome" style="cursor:pointer;" title="Về Trang chủ & Kệ sách">
-      <span class="brand-dot-mark" aria-hidden="true"></span>
+      <div class="brand-icon sagittarius-constellation-icon" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 29L28 8M28 8H18M28 8V18M11 17L19 25" stroke="url(#sagGoldGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 22C10 13 17 8 26 8" stroke="rgba(251, 191, 36, 0.45)" stroke-width="1.3" stroke-dasharray="2 2"/>
+          <circle cx="28" cy="8" r="2.6" fill="#FDE68A"/>
+          <circle cx="15" cy="21" r="2.1" fill="#FBBF24"/>
+          <circle cx="7" cy="29" r="1.9" fill="#F59E0B"/>
+          <circle cx="11" cy="17" r="1.7" fill="#FDE68A"/>
+          <circle cx="19" cy="25" r="1.7" fill="#FDE68A"/>
+          <defs>
+            <linearGradient id="sagGoldGrad" x1="6" y1="30" x2="29" y2="7" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#F59E0B"/>
+              <stop offset="50%" stop-color="#FBBF24"/>
+              <stop offset="100%" stop-color="#FEF08A"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
       <div class="brand-text-row">
         <h1 class="brand-title">KVexis</h1>
         <span class="brand-author">by Kayvie Nguyen</span>
@@ -47,11 +64,11 @@
 
     <!-- Center: View Mode Switcher -->
     <div class="view-mode-group">
-      <button class="view-btn" id="openLibraryBtn" title="Mở Thư viện Kệ sách các tài liệu đã dịch & lưu">
-        <span>📚 Kệ sách</span>
+      <button class="view-btn active" id="openLibraryBtn" title="Mở Thư viện Kệ sách các tài liệu đã dịch & lưu">
+        <span>Kệ sách</span>
         <span id="libraryCountBadge" class="library-badge-count" style="display:none;">0</span>
       </button>
-      <button class="view-btn active" id="viewSplitBtn" title="Xem song song đối chiếu">
+      <button class="view-btn" id="viewSplitBtn" title="Xem song song đối chiếu">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>
         <span>Song song</span>
       </button>
@@ -63,7 +80,7 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         <span>Bản gốc</span>
       </button>
-      <button class="view-btn active" id="syncScrollBtn" title="Bật/Tắt cuộn trang đồng bộ giữa 2 bên">
+      <button class="view-btn" id="syncScrollBtn" title="Bật/Tắt cuộn trang đồng bộ giữa 2 bên">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
         <span>Đồng bộ</span>
       </button>
@@ -100,7 +117,7 @@
       <div class="dropdown">
         <button class="btn btn-secondary dropdown-trigger" id="exportMenuBtn" title="Xuất tài liệu ra HTML, PDF, Word hoặc Markdown">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Xuất file</span>
+          <span>Xuất</span>
         </button>
         <div class="dropdown-content" id="exportDropdown">
           <div class="dropdown-section-heading">Bản dịch đã hoàn thiện</div>
@@ -189,29 +206,44 @@
       <span class="page-count-badge" id="pageCountBadge">0 trang</span>
     </div>
 
-    <!-- Translation Options Right on Toolbar: Mode & Target Language -->
+    <!-- Translation Options Right on Toolbar: Mode, Source & Target Language -->
     <div class="ribbon-translation-options">
-      <div class="ribbon-option-pill" title="Chế độ dịch: Dịch kèm giải thích thuật ngữ để học hoặc Bản dịch gốc chuẩn học thuật">
+      <div class="ribbon-option-pill" title="Chế độ dịch: Chọn trước khi bấm dịch">
         <span class="ribbon-opt-label">Chế độ:</span>
         <select id="translationStyleModeSelect" class="ribbon-select">
-          <option value="explain" selected>Dịch + Giải thích thuật ngữ</option>
-          <option value="standard">Bản dịch gốc</option>
+          <option value="explain">Dịch + Giải thích thuật ngữ</option>
+          <option value="standard" selected>Bản dịch gốc</option>
         </select>
       </div>
 
-      <div class="ribbon-option-pill" title="Ngôn ngữ đầu vào tự động phát hiện • Chọn ngôn ngữ bản dịch đầu ra">
-        <span class="ribbon-opt-label">Ngôn ngữ đích:</span>
+      <div class="ribbon-option-pill" title="Ngôn ngữ tài liệu gốc đầu vào (mặc định Tự động phát hiện)">
+        <span class="ribbon-opt-label">Nguồn:</span>
+        <select id="sourceLanguageSelect" class="ribbon-select">
+          <option value="auto" selected>Tự động</option>
+          <option value="English">English</option>
+          <option value="Chinese">中文</option>
+          <option value="Japanese">日本語</option>
+          <option value="Korean">한국어</option>
+          <option value="French">Français</option>
+          <option value="German">Deutsch</option>
+          <option value="Italian">Italiano</option>
+          <option value="Spanish">Español</option>
+        </select>
+      </div>
+
+      <div class="ribbon-option-pill" title="Chọn ngôn ngữ bản dịch đầu ra">
+        <span class="ribbon-opt-label">Đích:</span>
         <select id="targetLanguageSelect" class="ribbon-select">
-          <option value="vi" selected>🇻🇳 Tiếng Việt (Mặc định)</option>
-          <option value="en">🇬🇧 English (Tiếng Anh học thuật)</option>
-          <option value="zh-CN">🇨🇳 中文简体 (Tiếng Trung Giản thể)</option>
-          <option value="zh-TW">🇹🇼 中文繁體 (Tiếng Trung Phồn thể)</option>
-          <option value="ja">🇯🇵 日本語 (Tiếng Nhật)</option>
-          <option value="ko">🇰🇷 한국어 (Tiếng Hàn)</option>
-          <option value="it">🇮🇹 Italiano (Tiếng Ý)</option>
-          <option value="fr">🇫🇷 Français (Tiếng Pháp)</option>
-          <option value="de">🇩🇪 Deutsch (Tiếng Đức)</option>
-          <option value="es">🇪🇸 Español (Tiếng Tây Ban Nha)</option>
+          <option value="vi" selected>Tiếng Việt</option>
+          <option value="en">English</option>
+          <option value="zh-CN">中文简体</option>
+          <option value="zh-TW">中文繁體</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="it">Italiano</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
         </select>
       </div>
     </div>
@@ -242,14 +274,15 @@
 
   <!-- Main Dual-Pane Workspace -->
   <main class="workspace" id="mainWorkspace">
-    <!-- Initial Home / Library Bookshelf & Dropzone State -->
+    <!-- Initial Home / Library Bookshelf & Clean Single-Row Dropzone -->
     <div class="dropzone-container" id="dropzoneContainer">
       <div class="home-library-layout">
-        <div class="dropzone-card" id="dropzoneCard">
+        <div class="dropzone-card clean-upload-bar" id="dropzoneCard">
           <input type="file" id="pdfFileInput" accept="application/pdf" hidden>
+          <input type="file" id="htmlFileInput" accept=".html,.htm,text/html" hidden>
           <div class="dropzone-main-row">
             <div class="upload-illustration">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                 <polyline points="14 2 14 8 20 8"/>
                 <line x1="12" y1="18" x2="12" y2="12"/>
@@ -257,32 +290,16 @@
                 <line x1="15" y1="15" x2="12" y2="12"/>
               </svg>
             </div>
-            <div>
-              <h2>Kéo thả tài liệu PDF vào đây</h2>
-              <p>Hỗ trợ bài nghiên cứu, sách học thuật, giáo trình hoặc báo cáo (tự động lưu vào Kệ sách để đọc lại bất cứ lúc nào).</p>
-            </div>
+            <h2>Kéo thả file PDF vào đây</h2>
           </div>
-          <button class="btn btn-primary btn-lg" id="selectFileBtn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Chọn file PDF mới
-          </button>
-          <input type="file" id="htmlFileInput" accept=".html,.htm,text/html" hidden>
-          <button type="button" class="btn btn-secondary" id="selectHtmlFileBtn" style="margin-top: 8px;">
-            📂 Mở file HTML đã dịch (Đọc & đổi định dạng không tốn Quota)
-          </button>
-          <div class="dropzone-features">
-            <div class="feature-item">
-              <span class="feature-icon">✨</span>
-              <span>Đối chiếu từng trang, dịch cả nhãn hình và chặn bản dịch thiếu</span>
-            </div>
-            <div class="feature-item">
-              <span class="feature-icon">📚</span>
-              <span>Lưu tự động vào Kệ sách cá nhân — mở đọc song song và đổi font tức thì</span>
-            </div>
-            <div class="feature-item">
-              <span class="feature-icon">🔒</span>
-              <span>Dùng API Key riêng; toàn bộ dữ liệu và bản dịch lưu cục bộ trên máy bạn</span>
-            </div>
+          <div class="dropzone-actions-row">
+            <button class="btn btn-primary" id="selectFileBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Chọn file PDF</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="selectHtmlFileBtn">
+              <span>Mở file HTML đã dịch</span>
+            </button>
           </div>
         </div>
 
@@ -290,21 +307,23 @@
         <section class="bookshelf-section" id="libraryBookshelfSection">
           <div class="bookshelf-header">
             <div class="bookshelf-title-group">
-              <div class="bookshelf-icon">📚</div>
+              <div class="bookshelf-icon">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </div>
               <div>
-                <h3>Kệ sách nghiên cứu của bạn</h3>
+                <h3>Kệ sách của bạn</h3>
                 <p>Nhấn vào bất kỳ cuốn nào để mở đọc song song, tùy chỉnh font/cỡ chữ/màu sắc hoặc xuất PDF/Word ngay mà không cần dịch lại.</p>
               </div>
             </div>
             <div class="bookshelf-controls">
-              <input type="search" id="librarySearchInput" class="bookshelf-search-input" placeholder="🔍 Tìm theo tên bài báo, tên file...">
+              <input type="search" id="librarySearchInput" class="bookshelf-search-input" placeholder="Tìm theo tên bài báo, tên file...">
               <div class="bookshelf-view-toggle" role="group" aria-label="Chế độ hiển thị Kệ sách">
-                <button type="button" class="btn btn-xs btn-outline active" id="bookshelfViewGridBtn" title="Xem dạng Thẻ sách (Card Board)">🗂️ Thẻ sách</button>
-                <button type="button" class="btn btn-xs btn-outline" id="bookshelfViewListBtn" title="Xem dạng Danh sách gọn (List)">📋 Danh sách</button>
+                <button type="button" class="btn btn-xs btn-outline active" id="bookshelfViewGridBtn" title="Xem dạng Thẻ sách">Thẻ sách</button>
+                <button type="button" class="btn btn-xs btn-outline" id="bookshelfViewListBtn" title="Xem dạng Danh sách">Danh sách</button>
               </div>
-              <button type="button" class="btn btn-xs btn-outline" id="exportLibraryBackupBtn" title="Tải toàn bộ Kệ sách (.json) để mang sang điện thoại hoặc máy tính khác">☁️ Xuất Kệ sách</button>
+              <button type="button" class="btn btn-xs btn-outline" id="exportLibraryBackupBtn" title="Tải toàn bộ Kệ sách (.json) để mang sang máy khác">Xuất Kệ sách</button>
               <input type="file" id="importLibraryBackupInput" accept=".json,application/json" hidden>
-              <button type="button" class="btn btn-xs btn-outline" id="importLibraryBackupBtn" title="Nạp file sao lưu Kệ sách (.json) từ máy khác hoặc điện thoại">📥 Nhập Kệ sách</button>
+              <button type="button" class="btn btn-xs btn-outline" id="importLibraryBackupBtn" title="Nạp file sao lưu Kệ sách (.json)">Nhập Kệ sách</button>
               <span id="bookshelfTotalBadge" class="bookshelf-count-badge">0 tài liệu</span>
             </div>
           </div>
@@ -428,20 +447,6 @@
           </div>
           <small class="help-text">Gợi ý: <strong>2–4 trang/lượt</strong> giúp tiết kiệm Quota gấp đôi và giữ mạch câu liền lạc qua các trang.</small>
         </div>
-
-        <!-- Translation Style Prompt Override -->
-        <div class="form-group">
-          <div class="label-row">
-            <label for="customPromptInput">Chỉ thị bổ sung riêng (Tự động lưu)</label>
-            <div class="prompt-preset-group">
-              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="newbie" title="Dịch dễ hiểu kèm thuật ngữ gốc & giải thích [hiểu đơn giản]">🌱 Giải thích học tập</button>
-              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="academic" title="Văn phong học thuật chuẩn Luka, súc tích, không mở ngoặc thừa">🎓 Học thuật chuẩn</button>
-              <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="clear" title="Xóa nội dung ô chỉ thị">Xóa</button>
-            </div>
-          </div>
-          <textarea id="customPromptInput" rows="4" placeholder="Ghi chú riêng cho AI (nếu có)..."></textarea>
-          <small class="help-text">💡 Bạn có thể đổi nhanh <strong>Chế độ dịch</strong> và <strong>Ngôn ngữ đích</strong> ngay trên thanh công cụ chính bên ngoài.</small>
-        </div>
       </div>
 
       <div class="modal-footer">
@@ -460,8 +465,8 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </div>
           <div>
-            <h3 id="appearanceStudioModalTitle">Cài đặt Giao diện & Định dạng chữ</h3>
-            <p>Thay đổi áp dụng trực tiếp và tự động lưu ngay lập tức</p>
+            <h3 id="appearanceStudioModalTitle">Cài đặt & Định dạng chữ</h3>
+            <p>Cài đặt dịch thuật, giao diện và định dạng chữ tự động lưu ngay lập tức</p>
           </div>
         </div>
         <button class="modal-close" id="closeAppearanceStudioBtn">&times;</button>
@@ -469,13 +474,72 @@
 
       <!-- Clean Modal Tab Bar -->
       <div class="studio-tabs-bar" role="tablist">
-        <button type="button" class="studio-tab-btn active" id="studioTabThemeBtn" data-studio-tab="theme" role="tab">Giao diện & Màu nền</button>
+        <button type="button" class="studio-tab-btn active" id="studioTabGeneralBtn" data-studio-tab="general" role="tab">Dịch thuật & Chỉ thị</button>
+        <button type="button" class="studio-tab-btn" id="studioTabThemeBtn" data-studio-tab="theme" role="tab">Giao diện & Màu nền</button>
         <button type="button" class="studio-tab-btn" id="studioTabTextFormatBtn" data-studio-tab="text-format" role="tab">Định dạng chữ</button>
       </div>
 
       <div class="modal-body">
-        <!-- TAB 1: Theme Swatches Section -->
-        <div class="form-group color-studio-group studio-panel" id="themeStudioSection">
+        <!-- TAB 1: Translation Settings & Custom Prompt (Accessible anytime, including on Kệ sách before translating!) -->
+        <div class="studio-panel" id="generalStudioSection">
+          <div class="form-group color-studio-group" style="margin-bottom: 14px;">
+            <div class="label-row">
+              <label>Thiết lập trước khi dịch (Áp dụng ngay cho lượt dịch mới)</label>
+            </div>
+            <div class="studio-translation-grid">
+              <div class="typography-role-item">
+                <label for="studioStyleModeSelect">Chế độ dịch</label>
+                <select id="studioStyleModeSelect">
+                  <option value="standard">Bản dịch gốc (Chuẩn học thuật, giữ sát layout gốc)</option>
+                  <option value="explain">Dịch + Giải thích thuật ngữ (Học tập)</option>
+                </select>
+              </div>
+              <div class="typography-role-item">
+                <label for="studioSourceLangSelect">Ngôn ngữ đầu vào (Nguồn)</label>
+                <select id="studioSourceLangSelect">
+                  <option value="auto">Tự động phát hiện</option>
+                  <option value="English">English (Tiếng Anh)</option>
+                  <option value="Chinese">中文 (Tiếng Trung)</option>
+                  <option value="Japanese">日本語 (Tiếng Nhật)</option>
+                  <option value="Korean">한국어 (Tiếng Hàn)</option>
+                  <option value="French">Français (Tiếng Pháp)</option>
+                  <option value="German">Deutsch (Tiếng Đức)</option>
+                  <option value="Italian">Italiano (Tiếng Ý)</option>
+                  <option value="Spanish">Español (Tiếng Tây Ban Nha)</option>
+                </select>
+              </div>
+              <div class="typography-role-item">
+                <label for="studioTargetLangSelect">Ngôn ngữ đầu ra (Đích)</label>
+                <select id="studioTargetLangSelect">
+                  <option value="vi">Tiếng Việt (Mặc định)</option>
+                  <option value="en">English (Tiếng Anh học thuật)</option>
+                  <option value="zh-CN">中文简体 (Tiếng Trung Giản thể)</option>
+                  <option value="zh-TW">中文繁體 (Tiếng Trung Phồn thể)</option>
+                  <option value="ja">日本語 (Tiếng Nhật)</option>
+                  <option value="ko">한국어 (Tiếng Hàn)</option>
+                  <option value="it">Italiano (Tiếng Ý)</option>
+                  <option value="fr">Français (Tiếng Pháp)</option>
+                  <option value="de">Deutsch (Tiếng Đức)</option>
+                  <option value="es">Español (Tiếng Tây Ban Nha)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="customPromptInput">Chỉ thị bổ sung riêng (Tự động lưu)</label>
+              <div class="prompt-preset-group">
+                <button type="button" class="btn btn-xs btn-outline prompt-preset-btn" data-preset="clear" title="Xóa nội dung ô chỉ thị">Xóa</button>
+              </div>
+            </div>
+            <textarea id="customPromptInput" rows="4" placeholder="Ví dụ: giữ nguyên thuật ngữ X, dùng đại từ xưng hô phù hợp ngữ cảnh... (Không cần nhập lại quy tắc chế độ dịch vì mục Chế độ dịch phía trên đã xử lý tự động)"></textarea>
+            <small class="help-text">Chỉ nhập ghi chú chuyên biệt nếu muốn. Khi chọn chế độ <strong>Bản dịch gốc</strong>, hệ thống tự động giữ văn phong chuẩn và bỏ qua mọi chú thích <em>[hiểu đơn giản: ...]</em>.</small>
+          </div>
+        </div>
+
+        <!-- TAB 2: Theme Swatches Section -->
+        <div class="form-group color-studio-group studio-panel" id="themeStudioSection" style="display: none;">
           <div class="label-row">
             <label>Giao diện màu nền toàn ứng dụng</label>
           </div>
@@ -988,6 +1052,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Application Logic -->
-  <script src="app.js?v=3.1.0"></script>
+  <script src="app.js?v=3.2.0"></script>
 </body>
 </html>
