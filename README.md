@@ -21,9 +21,20 @@ LayoutTrans AI là trình đọc song ngữ và tạo bản dịch reflow chất
    - Thanh công cụ bên phải có **menu chọn nhanh Font chữ** đổi tức thì trên giao diện đọc, bản in PDF, file HTML và file Word (`.docx`).
    - **Tự động lưu bộ nhớ đệm (Cache) từng trang đã dịch theo từng file PDF**: khi tải lại trang hoặc mở lại đúng file PDF cũ, các trang đã dịch đạt chuẩn sẽ khôi phục ngay lập tức mà không tốn lại API token.
 
-## Cách chạy nhanh
+## Cách mở ứng dụng mỗi lần muốn dùng
 
+### Cách 1: Nhấp đúp chuột trực tiếp (Nhanh nhất, không cần gõ lệnh)
+Mở thư mục dự án trong **Finder** và nhấp đúp (Double-click) vào file:
+- **`Mo_LayoutTrans_AI.command`**
+*(Bạn cũng có thể kéo file `Mo_LayoutTrans_AI.command` để lên thanh Dock hoặc Desktop để bấm 1 chạm mỗi khi cần đọc bài!)*
+
+### Cách 2: Chạy bằng Terminal (1 dòng lệnh)
 ```bash
-cd /Users/kayvienguyen/Downloads/C_Tools/01_Local_Projects/Mini_Tools/layout-translator
+/Users/kayvienguyen/Downloads/C_Tools/01_Local_Projects/Mini_Tools/layout-translator/start.sh
+```
+Hoặc nếu đang đứng sẵn trong thư mục dự án:
+```bash
 ./start.sh
 ```
+
+> **Lưu ý:** App luôn mở cố định ở địa chỉ **`http://localhost:3333`** để toàn bộ **Kệ sách nghiên cứu**, **Cache bản dịch**, **Font chữ** và **API Key** của bạn luôn được giữ nguyên 100%.

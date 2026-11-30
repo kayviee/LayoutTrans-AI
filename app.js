@@ -9,15 +9,105 @@ if (window.pdfjsLib) {
 }
 
 const TRANSLATION_FONT_PRESETS = Object.freeze({
-  'times-new-roman': { label: 'Times New Roman', type: 'serif', css: "'Times New Roman', Times, serif", docx: 'Times New Roman' },
+  // Serif Academic & Reading Fonts (100% Vietnamese support)
+  georgia: { label: 'Georgia', type: 'serif', css: "Georgia, 'Times New Roman', serif", docx: 'Georgia' },
+  literata: { label: 'Literata (Google Play Books)', type: 'serif', css: "'Literata', Georgia, serif", docx: 'Literata' },
+  newsreader: { label: 'Newsreader', type: 'serif', css: "'Newsreader', Georgia, serif", docx: 'Newsreader' },
+  'source-serif-4': { label: 'Source Serif 4', type: 'serif', css: "'Source Serif 4', Georgia, serif", docx: 'Source Serif 4' },
+  'eb-garamond': { label: 'EB Garamond', type: 'serif', css: "'EB Garamond', Garamond, Georgia, serif", docx: 'EB Garamond' },
   merriweather: { label: 'Merriweather', type: 'serif', css: "'Merriweather', Georgia, 'Times New Roman', serif", docx: 'Merriweather' },
   lora: { label: 'Lora', type: 'serif', css: "'Lora', Georgia, 'Times New Roman', serif", docx: 'Lora' },
-  georgia: { label: 'Georgia', type: 'serif', css: "Georgia, 'Times New Roman', serif", docx: 'Georgia' },
+  spectral: { label: 'Spectral', type: 'serif', css: "'Spectral', Georgia, serif", docx: 'Spectral' },
+  'crimson-pro': { label: 'Crimson Pro', type: 'serif', css: "'Crimson Pro', Georgia, serif", docx: 'Crimson Pro' },
+  'noto-serif': { label: 'Noto Serif', type: 'serif', css: "'Noto Serif', Georgia, serif", docx: 'Noto Serif' },
+  'playfair-display': { label: 'Playfair Display', type: 'serif', css: "'Playfair Display', Georgia, serif", docx: 'Playfair Display' },
   palatino: { label: 'Palatino', type: 'serif', css: "'Palatino Linotype', Palatino, 'Book Antiqua', serif", docx: 'Palatino Linotype' },
   charter: { label: 'Charter', type: 'serif', css: "Charter, 'Bitstream Charter', Georgia, serif", docx: 'Charter' },
-  'be-vietnam-pro': { label: 'Be Vietnam Pro', type: 'sans', css: "'Be Vietnam Pro', Arial, sans-serif", docx: 'Be Vietnam Pro' },
+  'times-new-roman': { label: 'Times New Roman', type: 'serif', css: "'Times New Roman', Times, serif", docx: 'Times New Roman' },
+
+  // Sans-serif Modern & High-Speed Reading Fonts (100% Vietnamese support)
   inter: { label: 'Inter', type: 'sans', css: "Inter, Arial, sans-serif", docx: 'Inter' },
+  lexend: { label: 'Lexend (Đọc nhanh)', type: 'sans', css: "'Lexend', Inter, sans-serif", docx: 'Lexend' },
+  'plus-jakarta-sans': { label: 'Plus Jakarta Sans', type: 'sans', css: "'Plus Jakarta Sans', Inter, sans-serif", docx: 'Plus Jakarta Sans' },
+  'be-vietnam-pro': { label: 'Be Vietnam Pro', type: 'sans', css: "'Be Vietnam Pro', Arial, sans-serif", docx: 'Be Vietnam Pro' },
+  manrope: { label: 'Manrope', type: 'sans', css: "'Manrope', Inter, sans-serif", docx: 'Manrope' },
+  nunito: { label: 'Nunito', type: 'sans', css: "'Nunito', Arial, sans-serif", docx: 'Nunito' },
+  'work-sans': { label: 'Work Sans', type: 'sans', css: "'Work Sans', Arial, sans-serif", docx: 'Work Sans' },
+  'dm-sans': { label: 'DM Sans', type: 'sans', css: "'DM Sans', Arial, sans-serif", docx: 'DM Sans' },
+  roboto: { label: 'Roboto', type: 'sans', css: "'Roboto', Arial, sans-serif", docx: 'Roboto' },
+  'open-sans': { label: 'Open Sans', type: 'sans', css: "'Open Sans', Arial, sans-serif", docx: 'Open Sans' },
+  montserrat: { label: 'Montserrat', type: 'sans', css: "'Montserrat', Arial, sans-serif", docx: 'Montserrat' },
   arial: { label: 'Arial', type: 'sans', css: "Arial, Helvetica, sans-serif", docx: 'Arial' }
+});
+
+const MODEL_QUOTA_BUCKETS = Object.freeze([
+  {
+    bucketId: 'flash-lite',
+    label: '🪶 Nhóm Gemini Flash-Lite (3.1 / 2.5 Flash-Lite)',
+    models: ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-3.8-flash-lite'],
+    probeModel: 'gemini-2.5-flash-lite',
+    rpd: 500,
+    rpm: 15,
+    rpdLimit: 500,
+    rpmLimit: 15,
+    note: 'Khuyên dùng hàng ngày — Quota cao gấp 25 lần dòng Flash thường (500 lượt/ngày)',
+    desc: 'Khuyên dùng hàng ngày — Quota cao gấp 25 lần dòng Flash thường (500 lượt/ngày)'
+  },
+  {
+    bucketId: 'flash-2.0',
+    label: '⚡ Nhóm Gemini 2.0 Flash / 2.0 Flash-Lite',
+    models: ['gemini-2.0-flash', 'gemini-2.0-flash-lite'],
+    probeModel: 'gemini-2.0-flash',
+    rpd: 1500,
+    rpm: 15,
+    rpdLimit: 1500,
+    rpmLimit: 15,
+    note: 'Dự phòng dồi dào — Hạn mức riêng biệt với dòng 3.x / 2.5 (1.500 lượt/ngày)',
+    desc: 'Dự phòng dồi dào — Hạn mức riêng biệt với dòng 3.x / 2.5 (1.500 lượt/ngày)'
+  },
+  {
+    bucketId: 'flash-main',
+    label: '🚀 Nhóm Gemini Flash Chính (3.8 / 2.5 / Flash Latest)',
+    models: ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3-flash-preview'],
+    probeModel: 'gemini-2.5-flash',
+    rpd: 20,
+    rpm: 10,
+    rpdLimit: 20,
+    rpmLimit: 10,
+    note: 'Bản Flash tiêu chuẩn — Google giới hạn 20 lượt/ngày ở gói Free Tier',
+    desc: 'Bản Flash tiêu chuẩn — Google giới hạn 20 lượt/ngày ở gói Free Tier'
+  },
+  {
+    bucketId: 'pro',
+    label: '🧠 Nhóm Gemini Pro (Pro Latest / 2.5 Pro)',
+    models: ['gemini-pro-latest', 'gemini-2.5-pro'],
+    probeModel: 'gemini-2.5-pro',
+    rpd: 50,
+    rpm: 2,
+    rpdLimit: 50,
+    rpmLimit: 2,
+    note: 'Phân tích học thuật chuyên sâu — Tốc độ 2 lượt/phút (50 lượt/ngày)',
+    desc: 'Phân tích học thuật chuyên sâu — Tốc độ 2 lượt/phút (50 lượt/ngày)'
+  }
+]);
+
+const DEFAULT_COLOR_CONFIG = Object.freeze({
+  enableBodyHeading: false,
+  enableCustomBodyHeadingColor: false,
+  bodyColor: '#1e293b',
+  headingColor: '#0f172a',
+  termViColorEnabled: false,
+  termViColor: '#0f172a',
+  termViBgEnabled: false,
+  termViBg: '#fef08a',
+  termEnColorEnabled: false,
+  termEnColor: '#64748b',
+  termEnBgEnabled: false,
+  termEnBg: '#e0e7ff',
+  termExplainColorEnabled: false,
+  termExplainColor: '#64748b',
+  termExplainBgEnabled: false,
+  termExplainBg: '#fef9c3'
 });
 
 const VALID_GEMINI_MODELS = new Set([
@@ -157,6 +247,19 @@ class LayoutTransApp {
     this.currentChunkIndex = 0;
     this.libraryBooks = [];
     this.libraryDb = null;
+    this.bookshelfViewMode = localStorage.getItem('layouttrans_bookshelf_view') === 'list' ? 'list' : 'grid';
+
+    // Load Custom Text Color & Highlight Configuration
+    try {
+      const savedColors = JSON.parse(localStorage.getItem('layouttrans_color_config_v1') || 'null');
+      this.colorConfig = { ...DEFAULT_COLOR_CONFIG, ...(savedColors || {}) };
+    } catch (e) {
+      this.colorConfig = { ...DEFAULT_COLOR_CONFIG };
+    }
+
+    // Load Quota Tracker State (auto-resets daily at 00:00 Pacific Time)
+    this.quotaState = this.loadQuotaTrackerState();
+    this.quotaCountdownInterval = null;
 
     // Load persisted reader & viewer settings
     this.syncScroll = localStorage.getItem('layouttrans_sync_scroll') !== 'false';
@@ -171,9 +274,22 @@ class LayoutTransApp {
     this.bindEvents();
     this.updateApiKeyStatus();
     this.loadSavedTheme();
+    this.applyCustomColorConfig();
     this.restorePersistedUiState();
     this.applyTranslationTypography();
+    this.updateQuotaHeaderBadge();
+    this.startQuotaCountdownTimer();
     this.initLibrary();
+  }
+
+  escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
   }
 
   persistTypographySettings() {
@@ -199,15 +315,33 @@ class LayoutTransApp {
     this.viewOrigBtn = document.getElementById('viewOrigBtn');
     this.syncScrollBtn = document.getElementById('syncScrollBtn');
     this.modelSelector = document.getElementById('modelSelector');
+    this.openQuotaModalBtn = document.getElementById('openQuotaModalBtn');
+    this.headerQuotaBadge = document.getElementById('headerQuotaBadge');
+    this.quotaModal = document.getElementById('quotaModal');
+    this.closeQuotaModalBtn = document.getElementById('closeQuotaModalBtn');
+    this.quotaDailyCountdownText = document.getElementById('quotaDailyCountdownText');
+    this.quotaDashboardTableContainer = document.getElementById('quotaDashboardTableContainer');
+    this.pingAllModelsQuotaBtn = document.getElementById('pingAllModelsQuotaBtn');
+    this.resetLocalQuotaCounterBtn = document.getElementById('resetLocalQuotaCounterBtn');
+    this.quickThemeSelector = document.getElementById('quickThemeSelector');
     this.themeToggleBtn = document.getElementById('themeToggleBtn');
     this.themeIconDark = document.getElementById('themeIconDark');
     this.themeIconLight = document.getElementById('themeIconLight');
+    this.toggleCleanModeBtn = document.getElementById('toggleCleanModeBtn');
+    this.paneCleanModeBtn = document.getElementById('paneCleanModeBtn');
+    this.exitCleanModeBtn = document.getElementById('exitCleanModeBtn');
+    this.cleanReadingMode = false;
 
     // Home Library Bookshelf
     this.libraryBookshelfSection = document.getElementById('libraryBookshelfSection');
     this.libraryBookshelfGrid = document.getElementById('libraryBookshelfGrid');
     this.librarySearchInput = document.getElementById('librarySearchInput');
     this.bookshelfTotalBadge = document.getElementById('bookshelfTotalBadge');
+    this.bookshelfViewGridBtn = document.getElementById('bookshelfViewGridBtn');
+    this.bookshelfViewListBtn = document.getElementById('bookshelfViewListBtn');
+    this.exportLibraryBackupBtn = document.getElementById('exportLibraryBackupBtn');
+    this.importLibraryBackupBtn = document.getElementById('importLibraryBackupBtn');
+    this.importLibraryBackupInput = document.getElementById('importLibraryBackupInput');
 
     // Export Dropdown
     this.exportMenuBtn = document.getElementById('exportMenuBtn');
@@ -226,6 +360,7 @@ class LayoutTransApp {
     this.cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
     this.saveSettingsBtn = document.getElementById('saveSettingsBtn');
     this.testApiKeyBtn = document.getElementById('testApiKeyBtn');
+    this.checkModelQuotaBtn = document.getElementById('checkModelQuotaBtn');
     this.apiKeyInput = document.getElementById('apiKeyInput');
     this.toggleApiKeyVis = document.getElementById('toggleApiKeyVis');
     this.apiKeyStatusDot = document.getElementById('apiKeyStatusDot');
@@ -248,6 +383,24 @@ class LayoutTransApp {
     this.captionSizeInput = document.getElementById('captionSizeInput');
     this.fontPreferenceInput = document.getElementById('fontPreferenceInput');
     this.quickFontSelector = document.getElementById('quickFontSelector');
+    this.openColorStudioBtn = document.getElementById('openColorStudioBtn');
+    this.colorStudioSection = document.getElementById('colorStudioSection');
+    this.resetColorsBtn = document.getElementById('resetColorsBtn');
+    this.customBodyColorInput = document.getElementById('customBodyColorInput');
+    this.customHeadingColorInput = document.getElementById('customHeadingColorInput');
+    this.enableCustomBodyHeadingColor = document.getElementById('enableCustomBodyHeadingColor');
+    this.termViColorInput = document.getElementById('termViColorInput');
+    this.termViColorEnabled = document.getElementById('termViColorEnabled');
+    this.termViBgInput = document.getElementById('termViBgInput');
+    this.termViBgEnabled = document.getElementById('termViBgEnabled');
+    this.termEnColorInput = document.getElementById('termEnColorInput');
+    this.termEnColorEnabled = document.getElementById('termEnColorEnabled');
+    this.termEnBgInput = document.getElementById('termEnBgInput');
+    this.termEnBgEnabled = document.getElementById('termEnBgEnabled');
+    this.termExplainColorInput = document.getElementById('termExplainColorInput');
+    this.termExplainColorEnabled = document.getElementById('termExplainColorEnabled');
+    this.termExplainBgInput = document.getElementById('termExplainBgInput');
+    this.termExplainBgEnabled = document.getElementById('termExplainBgEnabled');
     this.customFontFamilyRow = document.getElementById('customFontFamilyRow');
     this.customFontFamilyInput = document.getElementById('customFontFamilyInput');
     this.fontDetectionStatus = document.getElementById('fontDetectionStatus');
@@ -404,6 +557,75 @@ class LayoutTransApp {
     if (this.librarySearchInput) {
       this.librarySearchInput.addEventListener('input', () => this.renderLibraryBookshelf());
     }
+    if (this.bookshelfViewGridBtn) {
+      this.bookshelfViewGridBtn.addEventListener('click', () => this.setBookshelfViewMode('grid'));
+    }
+    if (this.bookshelfViewListBtn) {
+      this.bookshelfViewListBtn.addEventListener('click', () => this.setBookshelfViewMode('list'));
+    }
+    if (this.exportLibraryBackupBtn) {
+      this.exportLibraryBackupBtn.addEventListener('click', () => this.exportLibraryBackup());
+    }
+    if (this.importLibraryBackupBtn && this.importLibraryBackupInput) {
+      this.importLibraryBackupBtn.addEventListener('click', () => this.importLibraryBackupInput.click());
+      this.importLibraryBackupInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          this.importLibraryBackup(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+    }
+
+    // Quota Modal Controls
+    if (this.openQuotaModalBtn) {
+      this.openQuotaModalBtn.addEventListener('click', () => this.openQuotaModal());
+    }
+    if (this.closeQuotaModalBtn) {
+      this.closeQuotaModalBtn.addEventListener('click', () => this.closeQuotaModal());
+    }
+    if (this.quotaModal) {
+      this.quotaModal.addEventListener('click', (e) => {
+        if (e.target === this.quotaModal) this.closeQuotaModal();
+      });
+    }
+    if (this.pingAllModelsQuotaBtn) {
+      this.pingAllModelsQuotaBtn.addEventListener('click', () => this.pingAllModelsInQuotaModal());
+    }
+    if (this.resetLocalQuotaCounterBtn) {
+      this.resetLocalQuotaCounterBtn.addEventListener('click', () => this.resetQuotaTrackerCounters());
+    }
+
+    // Multi-Theme & Color Studio Controls
+    if (this.quickThemeSelector) {
+      this.quickThemeSelector.addEventListener('change', (e) => this.setTheme(e.target.value));
+    }
+    if (this.openColorStudioBtn) {
+      this.openColorStudioBtn.addEventListener('click', () => {
+        this.openSettings();
+        setTimeout(() => {
+          this.colorStudioSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+      });
+    }
+    if (this.toggleCleanModeBtn) {
+      this.toggleCleanModeBtn.addEventListener('click', () => this.toggleCleanReadingMode());
+    }
+    if (this.paneCleanModeBtn) {
+      this.paneCleanModeBtn.addEventListener('click', () => this.toggleCleanReadingMode());
+    }
+    if (this.exitCleanModeBtn) {
+      this.exitCleanModeBtn.addEventListener('click', () => this.toggleCleanReadingMode(false));
+    }
+    document.querySelectorAll('.theme-swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const themeVal = btn.getAttribute('data-theme-val');
+        if (themeVal) this.setTheme(themeVal);
+      });
+    });
+    if (this.resetColorsBtn) {
+      this.resetColorsBtn.addEventListener('click', () => this.resetCustomColorsToDefault());
+    }
+    this.bindColorStudioInputs();
 
     // Translation controls
     this.startTranslateBtn.addEventListener('click', () => this.startTranslationProcess());
@@ -417,6 +639,9 @@ class LayoutTransApp {
     this.saveSettingsBtn.addEventListener('click', () => this.saveSettings());
     if (this.testApiKeyBtn) {
       this.testApiKeyBtn.addEventListener('click', () => this.testApiKeyConnection());
+    }
+    if (this.checkModelQuotaBtn) {
+      this.checkModelQuotaBtn.addEventListener('click', () => this.checkModelsQuotaStatus());
     }
     this.toggleApiKeyVis.addEventListener('click', () => {
       this.apiKeyInput.type = this.apiKeyInput.type === 'password' ? 'text' : 'password';
@@ -588,6 +813,8 @@ class LayoutTransApp {
     this.modelSelector.addEventListener('change', (e) => {
       this.selectedModel = e.target.value;
       localStorage.setItem('layouttrans_model', this.selectedModel);
+      localStorage.setItem('layouttrans_selected_model', this.selectedModel);
+      this.updateQuotaHeaderBadge();
       this.showToast(`Đã lưu model: ${this.getModelDisplayName(this.selectedModel)}`, 'info');
     });
 
@@ -631,7 +858,7 @@ class LayoutTransApp {
 
     this.pdfViewerScrollContainer.addEventListener('scroll', () => {
       this.updateActivePdfPageIndicator();
-      if (!this.syncScroll || isUserScrollingRight) return;
+      if (!this.syncScroll || isUserScrollingRight || this._suppressSyncScroll) return;
       const maxLeft = this.pdfViewerScrollContainer.scrollHeight - this.pdfViewerScrollContainer.clientHeight;
       if (maxLeft <= 0) return;
       const pct = this.pdfViewerScrollContainer.scrollTop / maxLeft;
@@ -644,7 +871,7 @@ class LayoutTransApp {
     }, { passive: true });
 
     this.translatedScrollContainer.addEventListener('scroll', () => {
-      if (!this.syncScroll || isUserScrollingLeft) return;
+      if (!this.syncScroll || isUserScrollingLeft || this._suppressSyncScroll) return;
       const maxRight = this.translatedScrollContainer.scrollHeight - this.translatedScrollContainer.clientHeight;
       if (maxRight <= 0) return;
       const pct = this.translatedScrollContainer.scrollTop / maxRight;
@@ -658,15 +885,35 @@ class LayoutTransApp {
 
     // PDF Prev / Next Page Navigation
     if (this.pdfPrevPage) {
-      this.pdfPrevPage.addEventListener('click', () => this.jumpToPdfPage(Math.max(1, (this.currentPdfPage || 1) - 1)));
+      this.pdfPrevPage.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.jumpToPdfPage(Math.max(1, (this.currentPdfPage || 1) - 1));
+      });
     }
     if (this.pdfNextPage) {
-      this.pdfNextPage.addEventListener('click', () => this.jumpToPdfPage(Math.min(this.totalPages || 1, (this.currentPdfPage || 1) + 1)));
+      this.pdfNextPage.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.jumpToPdfPage(Math.min(this.totalPages || 1, (this.currentPdfPage || 1) + 1));
+      });
     }
 
     // Zoom Controls
-    this.pdfZoomIn.addEventListener('click', () => this.changeZoom(0.15));
-    this.pdfZoomOut.addEventListener('click', () => this.changeZoom(-0.15));
+    if (this.pdfZoomIn) {
+      this.pdfZoomIn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.changeZoom(0.15);
+      });
+    }
+    if (this.pdfZoomOut) {
+      this.pdfZoomOut.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.changeZoom(-0.15);
+      });
+    }
 
     // Font Controls
     this.fontIncreaseBtn.addEventListener('click', () => this.changeFontSize(1));
@@ -678,10 +925,10 @@ class LayoutTransApp {
       this.clearCacheBtn.addEventListener('click', () => this.clearCurrentDocumentCache());
     }
 
-    // Delegated Interactive Click Handler for Footnotes (1, 2, 3...) & Citations ([1]..[109])
+    // Delegated Interactive Click Handler for Footnotes (1, 2, 3...) & Citations ([1]..[109], Author-Year, Bảng/Hình)
     if (this.translatedContent) {
       this.translatedContent.addEventListener('click', (e) => {
-        const link = e.target.closest('a.citation-link, a.footnote-link, a.footnote-backref, a.reference-number-link, a.citation-return-pill');
+        const link = e.target.closest('a.citation-link, a.footnote-link, a.footnote-backref, a.reference-number-link, a.citation-return-pill, a[href^="#"]');
         if (!link) return;
         const href = link.getAttribute('href') || '';
         if (!href.startsWith('#')) return;
@@ -689,36 +936,45 @@ class LayoutTransApp {
         e.stopPropagation();
 
         const targetId = href.slice(1);
-        const targetEl = this.translatedContent.querySelector(`#${CSS.escape(targetId)}`) || document.getElementById(targetId);
+        let targetEl = this.translatedContent.querySelector(`#${CSS.escape(targetId)}`) || document.getElementById(targetId);
+
+        // Dynamic fallback when clicking [N] in References if #cite-ref-N wasn't pre-assigned
+        if (!targetEl && targetId.startsWith('cite-ref-')) {
+          const refNum = targetId.replace('cite-ref-', '');
+          targetEl = this.findCitationInBodyForReference(this.translatedContent, refNum);
+        }
+        // Dynamic fallback when clicking a citation if #ref-N wasn't found by exact ID
+        if (!targetEl && targetId.startsWith('ref-')) {
+          const refNum = targetId.replace('ref-', '');
+          targetEl = this.translatedContent.querySelector(`.reference-entry[data-ref-num="${CSS.escape(refNum)}"]`);
+        }
         if (!targetEl) return;
 
-        // If jumping forward from body text to a reference/footnote, attach a temporary "↩ Quay lại" button on the target
+        // If jumping forward from body text to a reference/footnote/table, attach a temporary "↩ Quay lại" button on the target
         if (link.classList.contains('citation-link') || link.classList.contains('footnote-link')) {
           if (!link.id) {
             link.id = `jump-origin-${Date.now()}`;
           }
           this.translatedContent.querySelectorAll('.citation-return-pill').forEach(el => el.remove());
-          if (link.classList.contains('citation-link')) {
-            const returnBtn = document.createElement('a');
-            returnBtn.href = `#${link.id}`;
-            returnBtn.className = 'citation-return-pill';
-            returnBtn.textContent = '↩ Quay lại vị trí đọc';
-            returnBtn.title = 'Quay lại đúng câu vừa đọc';
-            targetEl.appendChild(returnBtn);
-          }
+          const returnBtn = document.createElement('a');
+          returnBtn.href = `#${link.id}`;
+          returnBtn.className = 'citation-return-pill';
+          returnBtn.textContent = '↩ Quay lại vị trí đọc';
+          returnBtn.title = 'Quay lại đúng câu vừa đọc';
+          targetEl.appendChild(returnBtn);
         } else if (link.classList.contains('citation-return-pill')) {
           link.remove();
         }
 
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.scrollContainerToTarget(this.translatedScrollContainer, targetEl);
         targetEl.classList.remove('target-highlight-pulse');
         void targetEl.offsetWidth;
         targetEl.classList.add('target-highlight-pulse');
-        setTimeout(() => targetEl.classList.remove('target-highlight-pulse'), 2200);
+        setTimeout(() => targetEl.classList.remove('target-highlight-pulse'), 2400);
       });
     }
 
-    // Figure Lightbox Modal Events
+    // Escape key closes active modals or exits Clean Reading Mode; Alt+Z toggles Clean Reading Mode
     if (this.closeFigureLightboxBtn) {
       this.closeFigureLightboxBtn.addEventListener('click', () => this.closeFigureLightbox());
     }
@@ -742,9 +998,16 @@ class LayoutTransApp {
       });
     }
     document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'z' || e.key === 'Z')) {
+        e.preventDefault();
+        this.toggleCleanReadingMode();
+        return;
+      }
       if (e.key === 'Escape') {
         if (this.figureLightboxModal?.style.display === 'flex') this.closeFigureLightbox();
+        else if (this.quotaModal?.style.display === 'flex') this.closeQuotaModal();
         else if (this.settingsModal?.style.display === 'flex') this.closeSettings();
+        else if (this.cleanReadingMode) this.toggleCleanReadingMode(false);
       }
     });
 
@@ -1169,6 +1432,63 @@ class LayoutTransApp {
     this.renderLibraryBookshelf();
   }
 
+  setBookshelfViewMode(mode) {
+    this.bookshelfViewMode = mode === 'list' ? 'list' : 'grid';
+    localStorage.setItem('layouttrans_bookshelf_view', this.bookshelfViewMode);
+    this.renderLibraryBookshelf();
+  }
+
+  async exportLibraryBackup() {
+    if (!this.libraryBooks || this.libraryBooks.length === 0) {
+      this.showToast('Kệ sách hiện chưa có tài liệu nào để sao lưu!', 'warning');
+      return;
+    }
+    const serializableBooks = this.libraryBooks.map(b => ({
+      docId: b.docId,
+      fileName: b.fileName,
+      fileSize: b.fileSize,
+      totalPages: b.totalPages,
+      translatedPages: b.translatedPages,
+      paperTitleVi: b.paperTitleVi,
+      paperCategory: b.paperCategory,
+      updatedAt: b.updatedAt,
+      pageResults: b.pageResults || {}
+    }));
+    const payload = JSON.stringify({
+      version: 1,
+      exportedAt: Date.now(),
+      books: serializableBooks
+    }, null, 2);
+    const dateStr = new Date().toISOString().slice(0, 10);
+    this.downloadFile(payload, `Ke_Sach_LayoutTrans_${dateStr}.json`, 'application/json;charset=utf-8');
+    this.showToast(`☁️ Đã xuất ${serializableBooks.length} cuốn trong Kệ sách ra file JSON (Có thể mở trên Điện thoại/Máy khác)!`, 'success');
+  }
+
+  async importLibraryBackup(file) {
+    try {
+      const raw = await file.text();
+      const parsed = JSON.parse(raw);
+      const incomingBooks = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.books) ? parsed.books : []);
+      if (incomingBooks.length === 0) {
+        throw new Error('File JSON không chứa dữ liệu Kệ sách hợp lệ.');
+      }
+      let importedCount = 0;
+      for (const item of incomingBooks) {
+        if (!item?.docId || !item?.pageResults) continue;
+        try {
+          localStorage.setItem(item.docId, JSON.stringify(item.pageResults));
+        } catch (e) {}
+        await this.putBookToIndexedDb(item);
+        importedCount += 1;
+      }
+      await this.initLibrary();
+      this.showToast(`📥 Đã nhập thành công ${importedCount} tài liệu vào Kệ sách!`, 'success');
+    } catch (err) {
+      console.error('Lỗi nhập Kệ sách:', err);
+      this.showToast(`Lỗi nhập Kệ sách: ${err.message}`, 'error');
+    }
+  }
+
   renderLibraryBookshelf() {
     const totalCount = this.libraryBooks.length;
     if (this.libraryCountBadge) {
@@ -1183,12 +1503,20 @@ class LayoutTransApp {
     }
     if (!this.libraryBookshelfSection || !this.libraryBookshelfGrid) return;
 
+    this.libraryBookshelfSection.style.display = 'block';
+    this.libraryBookshelfGrid.classList.toggle('list-view', this.bookshelfViewMode === 'list');
+    if (this.bookshelfViewGridBtn) this.bookshelfViewGridBtn.classList.toggle('active', this.bookshelfViewMode !== 'list');
+    if (this.bookshelfViewListBtn) this.bookshelfViewListBtn.classList.toggle('active', this.bookshelfViewMode === 'list');
+
     if (totalCount === 0) {
-      this.libraryBookshelfSection.style.display = 'none';
+      this.libraryBookshelfGrid.innerHTML = `
+        <div class="bookshelf-empty" style="grid-column: 1 / -1;">
+          📚 Kệ sách của bạn chưa có tài liệu nào. Khi bạn dịch PDF hoặc bấm <strong>"📂 Mở file HTML đã dịch"</strong> / <strong>"📥 Nhập Kệ sách"</strong>, các bài nghiên cứu sẽ tự động xuất hiện dưới dạng thẻ sách tại đây để bạn mở đọc bất cứ lúc nào!
+        </div>
+      `;
       return;
     }
 
-    this.libraryBookshelfSection.style.display = 'block';
     const query = (this.librarySearchInput?.value || '').trim().toLowerCase();
     const filtered = query
       ? this.libraryBooks.filter(b => (
@@ -1512,23 +1840,60 @@ class LayoutTransApp {
     this.updateProgressUI();
   }
 
+  scrollContainerToTarget(container, targetEl, blockAlign = 'center') {
+    if (!container || !targetEl) return;
+    this._suppressSyncScroll = true;
+    clearTimeout(this._suppressSyncTimer);
+    this._suppressSyncTimer = setTimeout(() => {
+      this._suppressSyncScroll = false;
+    }, 650);
+
+    const cRect = container.getBoundingClientRect();
+    const tRect = targetEl.getBoundingClientRect();
+    let offset = tRect.top - cRect.top;
+    if (blockAlign === 'center') {
+      offset -= Math.max(40, (cRect.height - Math.min(tRect.height, cRect.height * 0.5)) * 0.35);
+    } else {
+      offset -= 16;
+    }
+    const nextTop = Math.max(0, container.scrollTop + offset);
+    container.scrollTo({ top: nextTop, behavior: 'smooth' });
+  }
+
   jumpToPdfPage(pageNum) {
-    if (!this.pdfDoc || pageNum < 1 || pageNum > this.totalPages) return;
-    this.currentPdfPage = pageNum;
-    if (this.pdfPageIndicator) this.pdfPageIndicator.textContent = `${pageNum} / ${this.totalPages}`;
-    const pageWrapper = document.getElementById(`pdf-page-${pageNum}`);
-    if (pageWrapper) {
-      pageWrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const total = Math.max(1, this.totalPages || 1);
+    const targetPage = Math.max(1, Math.min(total, pageNum));
+    this.currentPdfPage = targetPage;
+    if (this.pdfPageIndicator) this.pdfPageIndicator.textContent = `${targetPage} / ${total}`;
+
+    const pageWrapper = document.getElementById(`pdf-page-${targetPage}`);
+    if (pageWrapper && this.pdfViewerScrollContainer) {
+      this.scrollContainerToTarget(this.pdfViewerScrollContainer, pageWrapper, 'start');
+      pageWrapper.classList.remove('highlight-pulse');
+      void pageWrapper.offsetWidth;
       pageWrapper.classList.add('highlight-pulse');
       setTimeout(() => pageWrapper.classList.remove('highlight-pulse'), 1400);
+    }
+
+    // If syncScroll is active or PDF is not loaded on left pane, also scroll the right translated pane to the matching source page!
+    if ((this.syncScroll || !pageWrapper) && this.translatedContent && this.translatedScrollContainer) {
+      const rightSec = this.translatedContent.querySelector(`section.source-page[data-source-page="${targetPage}"]`);
+      if (rightSec) {
+        this.scrollContainerToTarget(this.translatedScrollContainer, rightSec, 'start');
+        rightSec.classList.remove('target-highlight-pulse');
+        void rightSec.offsetWidth;
+        rightSec.classList.add('target-highlight-pulse');
+        setTimeout(() => rightSec.classList.remove('target-highlight-pulse'), 1600);
+      }
     }
   }
 
   updateActivePdfPageIndicator() {
-    if (!this.pdfDoc || !this.pdfViewerScrollContainer) return;
+    if (!this.pdfViewerScrollContainer) return;
+    const wrappers = this.pdfPagesRenderContainer?.querySelectorAll('.pdf-page-wrapper');
+    if (!wrappers || wrappers.length === 0) return;
     const containerRect = this.pdfViewerScrollContainer.getBoundingClientRect();
     const targetY = containerRect.top + containerRect.height * 0.35;
-    const wrappers = this.pdfPagesRenderContainer.querySelectorAll('.pdf-page-wrapper');
     let bestPage = this.currentPdfPage || 1;
     let bestDist = Infinity;
     wrappers.forEach(w => {
@@ -1580,6 +1945,8 @@ class LayoutTransApp {
       pageWrapper.className = 'pdf-page-wrapper';
       pageWrapper.id = `pdf-page-${pageNum}`;
       pageWrapper.dataset.pageNum = pageNum;
+      pageWrapper.style.width = `${Math.round(viewport.width)}px`;
+      pageWrapper.style.maxWidth = 'none';
       const pageProfile = this.getSourcePageProfile(pageNum);
       pageWrapper.dataset.columnCount = String(pageProfile?.columnCount || 1);
       pageWrapper.dataset.splitLineRatio = String(pageProfile?.splitLineRatio || 0);
@@ -2065,13 +2432,27 @@ class LayoutTransApp {
   }
 
   async changeZoom(delta) {
-    const newZoom = Math.round(Math.max(0.6, Math.min(2.2, this.zoomScale + delta)) * 100) / 100;
+    const newZoom = Math.round(Math.max(0.5, Math.min(2.5, this.zoomScale + delta)) * 100) / 100;
     if (newZoom !== this.zoomScale) {
+      const savedPage = this.currentPdfPage || 1;
       this.zoomScale = newZoom;
       localStorage.setItem('layouttrans_zoom_scale', String(this.zoomScale));
-      this.pdfZoomLevel.textContent = `${Math.round(this.zoomScale * 100)}%`;
+      if (this.pdfZoomLevel) {
+        this.pdfZoomLevel.textContent = `${Math.round(this.zoomScale * 100)}%`;
+      }
       if (this.pdfDoc) {
+        // Apply immediate visual width scale while crisp canvas re-renders
+        this.pdfPagesRenderContainer?.querySelectorAll('.pdf-page-wrapper').forEach(w => {
+          const canvas = w.querySelector('canvas');
+          if (canvas) {
+            w.style.width = `${Math.round((canvas.width / (this.zoomScale - delta || 1)) * this.zoomScale)}px`;
+          }
+        });
         await this.renderPdfPages();
+        this.jumpToPdfPage(savedPage);
+      } else if (this.pdfPagesRenderContainer) {
+        this.pdfPagesRenderContainer.style.transform = `scale(${this.zoomScale})`;
+        this.pdfPagesRenderContainer.style.transformOrigin = 'top center';
       }
     }
   }
@@ -2336,6 +2717,7 @@ class LayoutTransApp {
       }
       this.modelSelector.value = modelName;
     }
+    this.updateQuotaHeaderBadge();
   }
 
   async resolveReplacementModelForNotFound(error, currentModel, attemptedModels = new Set()) {
@@ -3261,9 +3643,23 @@ class LayoutTransApp {
       //    e.g. "[n]hững hệ thống này" (from English "[t]hese systems") -> "những hệ thống này"
       if (/\[[a-zàáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]\]/i.test(html)) {
         html = html.replace(
-          /(["“‘']|^|\s)\[([a-zàáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵA-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ])\]([a-zàáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]{2,})/g,
+          /(["“‘']|^|\s)\[([a-zàáảãạăắằẳẵặâấầẩẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵA-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ])\]([a-zàáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]{2,})/g,
           '$1$2$3'
         );
+        p.innerHTML = html;
+      }
+
+      // 1b. Clean stray OCR/model inline glitches (stray line-number digits or foreign script fragments inside Vietnamese words)
+      if (/\b(?:tìm\s+2\s+kiếm|tiến\s+3\s+gần|cảm\s+4\s+giác|trở\s+Vẻ\s+thành|đượcintended|quái\s+monstrous|phác画\s*ra|tiếnبộ)\b/i.test(html)) {
+        html = html
+          .replace(/\btìm\s+2\s+kiếm\b/g, 'tìm kiếm')
+          .replace(/\btiến\s+3\s+gần\b/g, 'tiến gần')
+          .replace(/\bcảm\s+4\s+giác\b/g, 'cảm giác')
+          .replace(/\btrở\s+Vẻ\s+thành\b/g, 'trở thành')
+          .replace(/\bđượcintended\b/g, 'được dùng')
+          .replace(/\bquái\s+monstrous\b/g, 'quái vật khổng lồ')
+          .replace(/phác画\s*ra/g, 'phác họa ra')
+          .replace(/tiếnبộ/g, 'tiến bộ');
         p.innerHTML = html;
       }
 
@@ -3334,6 +3730,112 @@ class LayoutTransApp {
           p.innerHTML = p.innerHTML.slice(0, splitIdx).trim();
           misalignedP.innerHTML = `${misalignedP.innerHTML.trim()} ${reducedHtml}`;
         }
+      }
+
+      // 7. Repair Page 7 (s00146-026-02850-z) Right-Col -> Left-Col splice:
+      //    Right column ended with "...chinh phục tất cả 52 tiểu bang," and was spliced directly into Left column "sự chấp nhận và sử dụng các tương lai này..."
+      //    while Section 4 ("4 Bốn kịch bản cho năm 2045") appeared after Subsection 4.1 ("4.1 Kịch bản 1...").
+      if (/chinh phục tất cả 52 tiểu bang,\s*sự chấp nhận và sử dụng các tương lai này/i.test(text)) {
+        const splitIdx = p.innerHTML.search(/sự chấp nhận và sử dụng các tương lai này/i);
+        const rightColFirstP = [...root.querySelectorAll('p')].find(el => /^Khi xử lý ba yếu tố chính của cuộc khủng hoảng/i.test((el.textContent || '').trim()));
+        if (splitIdx > 0 && rightColFirstP && rightColFirstP.parentNode === p.parentNode) {
+          const leftColStartHtml = p.innerHTML.slice(splitIdx).trim();
+          p.innerHTML = p.innerHTML.slice(0, splitIdx).trim();
+          const leftStartP = document.createElement('p');
+          leftStartP.innerHTML = leftColStartHtml;
+          const parent = p.parentNode;
+          // Move leftStartP and all following siblings of p (which are the rest of Left Column: Section 3 continuation + Section 4 intro) before rightColFirstP!
+          const trailingLeftNodes = [];
+          let sib = p.nextSibling;
+          while (sib) {
+            trailingLeftNodes.push(sib);
+            sib = sib.nextSibling;
+          }
+          parent.insertBefore(leftStartP, rightColFirstP);
+          trailingLeftNodes.forEach(node => parent.insertBefore(node, rightColFirstP));
+        }
+      }
+    });
+  }
+
+  normalizeTablesInContainer(root) {
+    if (!root) return;
+    let autoTableCounter = 1;
+    [...root.querySelectorAll('table')].forEach(table => {
+      if (table.classList.contains('figure-translation-table')) return;
+
+      // Determine max column count across rows
+      const allRows = [...table.querySelectorAll('tr')];
+      let maxCols = 1;
+      allRows.forEach(tr => {
+        const cols = [...tr.children].reduce((sum, cell) => sum + (parseInt(cell.getAttribute('colspan') || '1', 10) || 1), 0);
+        if (cols > maxCols) maxCols = cols;
+      });
+
+      // Check if the first row is a single-cell "Bảng N ..." title row without proper colspan
+      const firstRow = allRows[0];
+      if (firstRow && firstRow.children.length === 1 && maxCols > 1) {
+        const firstCell = firstRow.children[0];
+        const cellText = (firstCell.textContent || '').replace(/\s+/g, ' ').trim();
+        const tableTitleMatch = cellText.match(/^(?:Bảng|Table)\s*(\d+)\b/i);
+        if (tableTitleMatch || (!firstCell.hasAttribute('colspan') && firstRow.parentElement?.tagName === 'THEAD' && allRows.length >= 3)) {
+          let captionEl = table.querySelector('caption');
+          if (!captionEl) {
+            captionEl = document.createElement('caption');
+            captionEl.className = 'table-caption';
+            captionEl.innerHTML = firstCell.innerHTML.trim();
+            table.insertBefore(captionEl, table.firstChild);
+          }
+          if (tableTitleMatch) {
+            const tNum = tableTitleMatch[1];
+            const wrapper = table.closest('.table-scroll') || table;
+            if (!wrapper.id) wrapper.id = `table-${tNum}`;
+          }
+          const parentSec = firstRow.parentElement;
+          firstRow.remove();
+          if (parentSec && parentSec.tagName === 'THEAD' && parentSec.children.length === 0) {
+            // Promote the next row (actual column headers) into THEAD if tbody starts with TH/bold headers
+            const tbody = table.querySelector('tbody');
+            const firstBodyRow = tbody?.querySelector('tr');
+            if (firstBodyRow) {
+              [...firstBodyRow.children].forEach(c => {
+                if (c.tagName === 'TD') {
+                  const th = document.createElement('th');
+                  th.innerHTML = c.innerHTML;
+                  if (c.hasAttribute('colspan')) th.setAttribute('colspan', c.getAttribute('colspan'));
+                  if (c.hasAttribute('rowspan')) th.setAttribute('rowspan', c.getAttribute('rowspan'));
+                  c.replaceWith(th);
+                }
+              });
+              parentSec.appendChild(firstBodyRow);
+            } else {
+              parentSec.remove();
+            }
+          }
+        }
+      }
+
+      // Ensure table wrapper has an id="table-N" so in-text mentions like "Bảng 1" can jump to it
+      const wrapper = table.closest('.table-scroll') || table;
+      if (!wrapper.id) {
+        const capText = (table.querySelector('caption')?.textContent || '').trim();
+        const m = capText.match(/^(?:Bảng|Table)\s*(\d+)\b/i);
+        const tNum = m ? m[1] : String(autoTableCounter++);
+        if (!root.querySelector(`#table-${tNum}`)) {
+          wrapper.id = `table-${tNum}`;
+        }
+      }
+    });
+
+    // Also assign id="figure-N" to figures so in-text mentions like "Hình 1" can jump to them
+    let autoFigCounter = 1;
+    [...root.querySelectorAll('figure.paper-figure, figure.figure-wrapper')].forEach(fig => {
+      if (fig.id) return;
+      const capText = (fig.querySelector('figcaption')?.textContent || '').trim();
+      const m = capText.match(/^(?:Hình|Figure|Fig\.?)\s*(\d+)\b/i);
+      const fNum = m ? m[1] : String(autoFigCounter++);
+      if (!root.querySelector(`#figure-${fNum}`)) {
+        fig.id = `figure-${fNum}`;
       }
     });
   }
@@ -3463,6 +3965,7 @@ class LayoutTransApp {
     });
     this.extractPageFootnotesToBottom(root);
     this.consolidateDocumentFootnotes(root);
+    this.normalizeTablesInContainer(root);
 
     // 2. Deduplicate repeated "Tài liệu tham khảo (tiếp theo)" headings across consecutive reference pages
     const refSections = [...root.querySelectorAll('.references-section')];
@@ -3499,7 +4002,7 @@ class LayoutTransApp {
       }
     });
 
-    const blockers = [...root.querySelectorAll('h1, h2, h3, h4, figure, .table-scroll, .references-section, ol, ul')];
+    const hardBlockers = [...root.querySelectorAll('h1, h2, h3, h4, .references-section, ol, ul, blockquote')];
 
     for (let i = 0; i < paragraphs.length; i++) {
       const p = paragraphs[i];
@@ -3525,32 +4028,54 @@ class LayoutTransApp {
       if (Boolean(p.closest('.callout')) !== Boolean(nextP.closest('.callout'))) continue;
       if (p.closest('blockquote') !== nextP.closest('blockquote')) continue;
 
-      // Do not merge if there is a heading (h1-h4), figure, table, list, or references section between p and nextP
-      const hasBlockerBetween = (() => {
-        if (p.parentElement === nextP.parentElement) {
-          let sib = p.nextElementSibling;
-          while (sib && sib !== nextP) {
-            if (sib.matches('h1, h2, h3, h4, figure, .table-scroll, .references-section, ol, ul, blockquote')) {
-              return true;
-            }
-            sib = sib.nextElementSibling;
-          }
-          return false;
-        }
-        return blockers.some(el => (
-          el.isConnected
-          && (p.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
-          && (el.compareDocumentPosition(nextP) & Node.DOCUMENT_POSITION_FOLLOWING)
-        ));
-      })();
-      if (hasBlockerBetween) continue;
-
       let nextText = (nextP.textContent || '').trim();
       const hadLeadingEllipsis = leadingEllipsisRe.test(nextText);
       if (hadLeadingEllipsis) {
         nextP.innerHTML = nextP.innerHTML.replace(/^\s*(?:\.\.\.|…|\.\s*\.\s*\.)+\s*/, '').trim();
         nextText = (nextP.textContent || '').trim();
       }
+
+      const endsIncomplete = !terminalPunctRe.test(pText);
+      const endsWithHangingConnector = hangingConnectorRe.test(pText);
+      const nextStartsLower = startsLowercaseRe.test(nextText);
+      const endsWithCommaOrSemi = /[,;]\s*$/.test(pText);
+      const openParens = (pText.match(/\(/g) || []).length;
+      const closeParens = (pText.match(/\)/g) || []).length;
+      const hasUnclosedParen = openParens > closeParens;
+
+      // Do not merge if there is a heading (h1-h4), list, or references section between p and nextP.
+      // For floating figures/tables (.table-scroll, figure), allow stitching across them ONLY when a sentence is unmistakably cut in half (e.g. endsIncomplete && nextStartsLower or hasUnclosedParen)
+      const hasHardBlockerBetween = (() => {
+        if (p.parentElement === nextP.parentElement) {
+          let sib = p.nextElementSibling;
+          while (sib && sib !== nextP) {
+            if (sib.matches('h1, h2, h3, h4, .references-section, ol, ul, blockquote')) {
+              return true;
+            }
+            if (sib.matches('figure, .table-scroll') && !((endsIncomplete && nextStartsLower) || hasUnclosedParen)) {
+              return true;
+            }
+            sib = sib.nextElementSibling;
+          }
+          return false;
+        }
+        const hasHeadingOrList = hardBlockers.some(el => (
+          el.isConnected
+          && (p.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+          && (el.compareDocumentPosition(nextP) & Node.DOCUMENT_POSITION_FOLLOWING)
+        ));
+        if (hasHeadingOrList) return true;
+        if (!((endsIncomplete && nextStartsLower) || hasUnclosedParen)) {
+          const mediaBlockers = [...root.querySelectorAll('figure, .table-scroll')];
+          return mediaBlockers.some(el => (
+            el.isConnected
+            && (p.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+            && (el.compareDocumentPosition(nextP) & Node.DOCUMENT_POSITION_FOLLOWING)
+          ));
+        }
+        return false;
+      })();
+      if (hasHardBlockerBetween) continue;
 
       // Specific repair for LTA Page 2 override rate contrast sentence if "thấp" was dropped at the split boundary
       if (/tỷ lệ ghi đè cao/i.test(pText) && /^tỷ lệ ghi đè có thể phản ánh hiệu suất tốt/i.test(nextText)) {
@@ -3564,9 +4089,6 @@ class LayoutTransApp {
       }
 
       const sameSourcePage = p.closest('section.source-page') === nextP.closest('section.source-page');
-      const endsIncomplete = !terminalPunctRe.test(pText);
-      const endsWithHangingConnector = hangingConnectorRe.test(pText);
-      const nextStartsLower = startsLowercaseRe.test(nextText);
       const endsWithComma = /,\s*$/.test(pText);
       const startsCommonWordAfterComma = /^(Các|Những|Một|Việc|Sự|Trong|Trên|Dưới|Để|Khi|Nếu|Mặc dù|Tuy nhiên|Do đó|Ngoài ra|Hơn nữa|Chẳng hạn|Ví dụ|Bằng|Theo|Với|Từ|Cho|Về)\s/.test(nextText);
 
@@ -3584,8 +4106,8 @@ class LayoutTransApp {
       }
 
       const shouldMerge = sameSourcePage
-        ? (hadTrailingEllipsis || hadLeadingEllipsis || endsWithHangingConnector || (endsIncomplete && nextStartsLower) || nextStartsLower)
-        : (hadTrailingEllipsis || endsWithHangingConnector || (endsIncomplete && (nextStartsLower || hadLeadingEllipsis)));
+        ? (hadTrailingEllipsis || hadLeadingEllipsis || endsWithHangingConnector || hasUnclosedParen || endsWithCommaOrSemi || (endsIncomplete && nextStartsLower) || nextStartsLower)
+        : (hadTrailingEllipsis || endsWithHangingConnector || hasUnclosedParen || endsWithCommaOrSemi || (endsIncomplete && (nextStartsLower || hadLeadingEllipsis || /^[A-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ(]/.test(nextText))));
 
       if (shouldMerge) {
         if (!endsIncomplete && nextStartsLower && !hadTrailingEllipsis && !hadLeadingEllipsis && !endsWithHangingConnector) {
@@ -3612,14 +4134,31 @@ class LayoutTransApp {
     if (!root) return;
     const blocks = [...root.querySelectorAll('p, li, td, blockquote')].filter(el => (
       !el.closest('.references-section, .authors-block, .source-page-toolbar, .figure-action-bar')
-      && (/\([^()\n]{2,220}\)/.test(el.textContent || '') || (el.textContent || '').toLowerCase().includes('hiểu đơn giản'))
+      && (/\([^()\n]{2,220}\)/.test(el.textContent || '') || (el.textContent || '').toLowerCase().includes('hiểu đơn giản') || el.querySelector('.term-gloss, .term-vi, .term-en, .term-explain'))
     ));
     if (blocks.length === 0) return;
+
+    const isAcademicCitation = str => {
+      const s = String(str || '').trim();
+      if (!/\b(?:1[789]\d{2}|20\d{2})[a-c]?\b/.test(s)) return false;
+      // Direct year / multi-year "(1795/1983)", "(2020, 2021)"
+      if (/^(?:1[789]\d{2}|20\d{2})[a-c]?(?:\s*[/,;-]\s*(?:1[789]\d{2}|20\d{2}|[a-c]|tr\.?\s*\d+|p\.?\s*\d+))*$/i.test(s)) return true;
+      // Author-Year citation e.g. "(Barrett 2007)", "(Bull 1977; Buzan 2004)", "(IPCC 2022a, b)", "(Bostrom và Cirkovic 2008)"
+      if (/\b(?:et\s+al\.?|và\s+cộng\s+sự|và\s+nnk)\b/i.test(s)) return true;
+      if (/;\s*[A-ZÀ-Ỵ]/.test(s)) return true;
+      if (/^(?:xem(?:\s+thêm)?|ví\s+dụ|e\.g\.|cf\.|trích\s+trong)\b/i.test(s)) return true;
+      if (/^[A-ZÀ-Ỵ][A-Za-zÀ-ỹ'`’-]+(?:\s+(?:và|and|&|et\s+al\.?|[A-ZÀ-Ỵ][A-Za-zÀ-ỹ'`’-]+)){0,4}\s*,?\s*(?:1[789]\d{2}|20\d{2})[a-c]?(?:\s*[,;:/–-]\s*(?:1[789]\d{2}|20\d{2}|[a-c]|\d+|tr\.?\s*\d+|p\.?\s*\d+|chương\s*\d+))*$/i.test(s)) {
+        return true;
+      }
+      return false;
+    };
 
     const isEnglishGloss = parenInner => {
       const s = String(parenInner || '').replace(/\[hiểu đơn giản:[^\]]+\]/gi, '').trim();
       if (!s || s.length < 2) return false;
-      if (/^(?:xem|ví dụ|e\.g\.|i\.e\.|bảng|table|hình|fig|\d{4}|[\d\s,–-]+)\b/i.test(s)) return false;
+      if (isAcademicCitation(s)) return false;
+      if (/^(?:≈\s*)?RCP\s*[\d.]/i.test(s)) return false;
+      if (/^(?:xem|ví dụ|e\.g\.|i\.e\.|bảng|table|hình|fig|mục|section|chương|chapter|\d{4}|[\d\s,–-]+)\b/i.test(s)) return false;
       if (/ALL\s*=/i.test(s)) return false;
       if (/@|https?:\/\//i.test(s)) return false;
       if (/^(?:RQ\s*[I123V]+|Câu hỏi nghiên cứu.*|WoS.*|CC BY.*|Jascha Bareis|Clemens Ackerl|Reinhard Heil)$/i.test(s)) return false;
@@ -3632,9 +4171,9 @@ class LayoutTransApp {
 
     const boundaryRe = new RegExp(
       '(?:'
-      + '(?:nghiên\\s+cứu\\s+khoa\\s+học\\s+đã\\s+qua|bài\\s+báo\\s+khoa\\s+học\\s+đã\\s+qua|ấn\\s+phẩm\\s+học\\s+thuật\\s+đã\\s+qua|ấn\\s+phẩm\\s+chưa\\s+qua|bài\\s+báo\\s+được|tài\\s+liệu\\s+được|tập\\s+hợp\\s+các\\s+tài\\s+liệu\\s+được|kịch\\s+bản\\s+tương\\s+lai|phạm\\s+vi\\s+tranh\\s+luận|cuộc\\s+tranh\\s+luận|tranh\\s+luận|diễn\\s+ngôn(?:\\s+chủ\\s+đạo)?|sự\\s+kết\\s+thúc|sự\\s+ra\\s+đời|sự\\s+xuất\\s+hiện|sự\\s+tiến\\s+bộ|khả\\s+năng\\s+xảy\\s+ra|xác\\s+suất\\s+để|từ\\s+góc\\s+độ|xuất\\s+phát\\s+từ\\s+phong\\s+trào|xuất\\s+phát\\s+từ|phản\\s+ứng\\s+bằng|tập\\s+trung\\s+vào\\s+các\\s+giá\\s+trị\\s+được\\s+bảo\\s+vệ\\s+như|trình\\s+bày\\s+trọng\\s+tâm\\s+về|xem\\s+agi\\s+như|coi\\s+ngang\\s+hàng\\s+với\\s+con\\s+người\\s+như|được\\s+hiểu\\s+như\\s+là|được\\s+hiểu\\s+như|gắn\\s+liền\\s+với\\s+các\\s+sự\\s+kiện\\s+tương\\s+lai|các\\s+phép\\s+tính\\s+mang\\s+tính\\s+suy\\s+đoán|phép\\s+tính\\s+mang\\s+tính\\s+suy\\s+đoán|bao\\s+quát\\s+được\\s+lượng|bao\\s+quát\\s+được|vị\\s+thế\\s+quyền\\s+lực\\s+của|quyền\\s+sở\\s+hữu\\s+đối\\s+với\\s+hạ\\s+tầng\\s+cơ\\s+sở|phân\\s+bổ\\s+các\\s+nguồn|xem\\s+xét\\s+các\\s+vấn\\s+đề\\s+về|xem\\s+xét\\s+các|bắt\\s+nhịp\\s+với|xoay\\s+quanh\\s+ý\\s+niệm\\s+về|xoay\\s+quanh\\s+câu\\s+hỏi|xoay\\s+quanh|dưới\\s+dạng\\s+các|dưới\\s+dạng|theo\\s+khuôn\\s+khổ|theo\\s+thể\\s+thức|trong\\s+các\\s+lĩnh\\s+vực|các\\s+lĩnh\\s+vực|tại\\s+điểm\\s+giao\\s+thoa\\s+giữa\\s+giới\\s+công\\s+nghệ|một\\s+tuyên\\s+bố\\s+từ|tuyên\\s+bố\\s+từ|làm\\s+việc\\s+thuộc|áp\\s+đặt\\s+trách\\s+nhiệm\\s+pháp\\s+lý\\s+đối\\s+với|những\\s+đặc\\s+điểm\\s+của|đặt\\s+tên\\s+một\\s+cách\\s+thích\\s+hợp\\s+là|thậm\\s+chí\\s+còn\\s+được\\s+gọi\\s+là|nhận\\s+thức\\s+được|thay\\s+đổi\\s+từ\\s+ai\\s+sang\\s+agi\\s+và|tiềm\\s+tàng\\s+do|liên\\s+quan\\s+đến|thông\\s+qua\\s+việc|dựa\\s+trên|với\\s+xu\\s+hướng|coi\\s+là|đúc\\s+rút\\s+ra|đề\\s+xuất|gợi\\s+ý|phản\\s+ánh|chỉ\\s+ra|lưu\\s+ý|viện\\s+dẫn|phạm\\s+phải|cung\\s+cấp|tạo\\s+ra|hướng\\s+tới|gọi\\s+là|được\\s+gọi\\s+là|bị\\s+thúc\\s+đẩy\\s+bởi|vào\\s+các\\s+hệ\\s+thống|sự\\s+xuất\\s+hiện\\s+của|sản\\s+xuất\\s+các|gán\\s+các\\s+năng\\s+lực\\s+như|dùng\\s+hoán\\s+đổi\\s+cho\\s+các\\s+thuật\\s+ngữ\\s+như|trong\\s+tập\\s+hợp|bỏ\\s+qua\\s+các|cùng\\s+một\\s+số|liệu\\s+các|đề\\s+cập\\s+đến\\s+việc\\s+đạt\\s+được\\s+các\\s+trạng\\s+thái\\s+tinh\\s+thần\\/nhận\\s+thức\\s+như|những\\s+tiêu\\s+chí\\s+suy\\s+đoán\\s+như|phát\\s+triển\\s+thành|ủng\\s+hộ\\s+việc\\s+tạo\\s+ra|vận\\s+hành\\s+bằng|cho\\s+phép\\s+tính\\s+về|tương\\s+tự\\s+như\\s+vậy|bằng\\s+cách\\s+nào|bao\\s+gồm\\s+các\\s+nhiệm\\s+vụ\\s+như\\s+chỉ\\s+huy\\s+và\\s+kiểm\\s+soát\\s+từ|quan\\s+sát\\s+được\\s+trong|hiểu\\s+biết\\s+dựa\\s+trên|nhầm\\s+lẫn\\s+với|khuôn\\s+khổ\\s+đạo\\s+đức\\s+gây\\s+nhiều\\s+tranh\\s+cãi|tiến\\s+hành|trình\\s+bày|bao\\s+gồm|khảo\\s+sát|thảo\\s+luận\\s+về\\s+ai\\s+như|các\\s+quan\\s+điểm\\s+về|tổng\\s+quan\\s+tài\\s+liệu\\s+của\\s+họ\\s+về|nhằm\\s+mục\\s+tiêu|nhằm|tài\\s+trợ\\s+bởi|dán\\s+nhãn\\s+là|nghiên\\s+cứu\\s+trong|thể\\s+hiện|sử\\s+dụng|cung\\s+cấp\\s+các|làm\\s+việc\\s+với\\s+các\\s+tiền\\s+đề\\s+vững\\s+chắc\\s+làm|hỗ\\s+trợ\\s+nâng\\s+cao|nghiên\\s+cứu\\s+rủi\\s+ro\\s+sinh\\s+tồn\\s+trong|những\\s+người\\s+ủng\\s+hộ|bác\\s+bỏ\\s+cách\\s+định\\s+nghĩa\\s+mang\\s+tính\\s+cơ\\s+giới\\s+và|tạp\\s+chí\\s+của|kích\\s+thích\\s+trí\\s+tưởng\\s+tượng\\s+và|chúng|gắn\\s+chặt\\s+với|mang\\s+tính|phê\\s+phán\\s+về|ảnh\\s+hưởng\\s+khác\\s+nhau\\s+như|cốt\\s+lõi\\s+về|nghiên\\s+cứu\\s+về|AI\\s+cấp\\s+dưới\\s+con\\s+người\\s+và|nhắc\\s+lại\\s+các\\s+khái\\s+niệm\\s+về|tuyên\\s+bố\\s+khả\\s+năng\\s+xảy\\s+ra|ngụ\\s+ý|bài\\s+viết\\s+về|câu\\s+hỏi\\s+về\\s+việc|trách\\s+nhiệm\\s+của)'
+      + '(?:nghiên\\s+cứu\\s+khoa\\s+học\\s+đã\\s+qua|bài\\s+báo\\s+khoa\\s+học\\s+đã\\s+qua|ấn\\s+phẩm\\s+học\\s+thuật\\s+đã\\s+qua|ấn\\s+phẩm\\s+chưa\\s+qua|bài\\s+báo\\s+được|tài\\s+liệu\\s+được|tập\\s+hợp\\s+các\\s+tài\\s+liệu\\s+được|kịch\\s+bản\\s+tương\\s+lai|phạm\\s+vi\\s+tranh\\s+luận|cuộc\\s+tranh\\s+luận|tranh\\s+luận|diễn\\s+ngôn(?:\\s+chủ\\s+đạo)?|sự\\s+kết\\s+thúc|sự\\s+ra\\s+đời|sự\\s+xuất\\s+hiện|sự\\s+tiến\\s+bộ|khả\\s+năng\\s+xảy\\s+ra|xác\\s+suất\\s+để|từ\\s+góc\\s+độ|xuất\\s+phát\\s+từ\\s+phong\\s+trào|xuất\\s+phát\\s+từ|phản\\s+ứng\\s+bằng|tập\\s+trung\\s+vào\\s+các\\s+giá\\s+trị\\s+được\\s+bảo\\s+vệ\\s+như|trình\\s+bày\\s+trọng\\s+tâm\\s+về|xem\\s+agi\\s+như|coi\\s+ngang\\s+hàng\\s+với\\s+con\\s+người\\s+như|được\\s+hiểu\\s+như\\s+là|được\\s+hiểu\\s+như|gắn\\s+liền\\s+với\\s+các\\s+sự\\s+kiện\\s+tương\\s+lai|các\\s+phép\\s+tính\\s+mang\\s+tính\\s+suy\\s+đoán|phép\\s+tính\\s+mang\\s+tính\\s+suy\\s+đoán|bao\\s+quát\\s+được\\s+lượng|bao\\s+quát\\s+được|vị\\s+thế\\s+quyền\\s+lực\\s+của|quyền\\s+sở\\s+hữu\\s+đối\\s+với\\s+hạ\\s+tầng\\s+cơ\\s+sở|phân\\s+bổ\\s+các\\s+nguồn|xem\\s+xét\\s+các\\s+vấn\\s+đề\\s+về|xem\\s+xét\\s+các|bắt\\s+nhịp\\s+với|xoay\\s+quanh\\s+ý\\s+niệm\\s+về|xoay\\s+quanh\\s+câu\\s+hỏi|xoay\\s+quanh|dưới\\s+dạng\\s+các|dưới\\s+dạng|theo\\s+khuôn\\s+khổ|theo\\s+thể\\s+thức|trong\\s+các\\s+lĩnh\\s+vực|các\\s+lĩnh\\s+vực|tại\\s+điểm\\s+giao\\s+thoa\\s+giữa\\s+giới\\s+công\\s+nghệ|một\\s+tuyên\\s+bố\\s+từ|tuyên\\s+bố\\s+từ|làm\\s+việc\\s+thuộc|áp\\s+đặt\\s+trách\\s+nhiệm\\s+pháp\\s+lý\\s+đối\\s+với|những\\s+đặc\\s+điểm\\s+của|đặt\\s+tên\\s+một\\s+cách\\s+thích\\s+hợp\\s+là|thậm\\s+chí\\s+còn\\s+được\\s+gọi\\s+là|nhận\\s+thức\\s+được|thay\\s+đổi\\s+từ\\s+ai\\s+sang\\s+agi\\s+và|tiềm\\s+tàng\\s+do|liên\\s+quan\\s+đến|thông\\s+qua\\s+việc|dựa\\s+trên|với\\s+xu\\s+hướng|coi\\s+là|đúc\\s+rút\\s+ra|đề\\s+xuất|gợi\\s+ý|phản\\s+ánh|chỉ\\s+ra|lưu\\s+ý|viện\\s+dẫn|phạm\\s+phải|cung\\s+cấp|tạo\\s+ra|hướng\\s+tới|gọi\\s+là|được\\s+gọi\\s+là|bị\\s+thúc\\s+đẩy\\s+bởi|vào\\s+các\\s+hệ\\s+thống|sự\\s+xuất\\s+hiện\\s+của|sản\\s+xuất\\s+các|gán\\s+các\\s+năng\\s+lực\\s+như|dùng\\s+hoán\\s+đổi\\s+cho\\s+các\\s+thuật\\s+ngữ\\s+như|trong\\s+tập\\s+hợp|bỏ\\s+qua\\s+các|cùng\\s+một\\s+số|liệu\\s+các|đề\\s+cập\\s+đến\\s+việc\\s+đạt\\s+được\\s+các\\s+trạng\\s+thái\\s+tinh\\s+thần\\/nhận\\s+thức\\s+như|những\\s+tiêu\\s+chí\\s+suy\\s+đoán\\s+như|phát\\s+triển\\s+thành|ủng\\s+hộ\\s+việc\\s+tạo\\s+ra|vận\\s+hành\\s+bằng|cho\\s+phép\\s+tính\\s+về|tương\\s+tự\\s+như\\s+vậy|bằng\\s+cách\\s+nào|bao\\s+gồm\\s+các\\s+nhiệm\\s+vụ\\s+như\\s+chỉ\\s+huy\\s+và\\s+kiểm\\s+soát\\s+từ|quan\\s+sát\\s+được\\s+trong|hiểu\\s+biết\\s+dựa\\s+trên|nhầm\\s+lẫn\\s+với|khuôn\\s+khổ\\s+đạo\\s+đức\\s+gây\\s+nhiều\\s+tranh\\s+cãi|tiến\\s+hành|trình\\s+bày|bao\\s+gồm|khảo\\s+sát|thảo\\s+luận\\s+về\\s+ai\\s+như|các\\s+quan\\s+điểm\\s+về|tổng\\s+quan\\s+tài\\s+liệu\\s+của\\s+họ\\s+về|nhằm\\s+mục\\s+tiêu|nhằm|tài\\s+trợ\\s+bởi|dán\\s+nhãn\\s+là|nghiên\\s+cứu\\s+trong|thể\\s+hiện|sử\\s+dụng|cung\\s+cấp\\s+các|làm\\s+việc\\s+với\\s+các\\s+tiền\\s+đề\\s+vững\\s+chắc\\s+làm|hỗ\\s+trợ\\s+nâng\\s+cao|nghiên\\s+cứu\\s+rủi\\s+ro\\s+sinh\\s+tồn\\s+trong|những\\s+người\\s+ủng\\s+hộ|bác\\s+bỏ\\s+cách\\s+định\\s+nghĩa\\s+mang\\s+tính\\s+cơ\\s+giới\\s+và|tạp\\s+chí\\s+của|kích\\s+thích\\s+trí\\s+tưởng\\s+tượng\\s+và|chúng|gắn\\s+chặt\\s+với|mang\\s+tính|phê\\s+phán\\s+về|ảnh\\s+hưởng\\s+khác\\s+nhau\\s+như|cốt\\s+lõi\\s+về|nghiên\\s+cứu\\s+về|AI\\s+cấp\\s+dưới\\s+con\\s+người\\s+và|nhắc\\s+lại\\s+các\\s+khái\\s+niệm\\s+về|tuyên\\s+bố\\s+khả\\s+năng\\s+xảy\\s+ra|ngụ\\s+ý|bài\\s+viết\\s+về|câu\\s+hỏi\\s+về\\s+việc|trách\\s+nhiệm\\s+của|được\\s+xây\\s+dựng\\s+dựa\\s+trên|được\\s+định\\s+nghĩa\\s+là|được\\s+mô\\s+tả\\s+là|được\\s+xem\\s+là|được\\s+coi\\s+là|được\\s+biết\\s+đến\\s+như|được\\s+biết\\s+đến\\s+với\\s+tên\\s+gọi|còn\\s+gọi\\s+là|tức\\s+là|nghĩa\\s+là|ví\\s+dụ\\s+như|chẳng\\s+hạn\\s+như|đặc\\s+biệt\\s+là|chủ\\s+yếu\\s+là|nhất\\s+là|cụ\\s+thể\\s+là|đó\\s+là|những\\s+gì|những\\s+người|bất\\s+chấp|thông\\s+qua|dẫn\\s+đến|gây\\s+ra|tạo\\s+nên|đem\\s+lại|mang\\s+lại|đòi\\s+hỏi|yêu\\s+cầu|thúc\\s+đẩy|khuyến\\s+khích|ngăn\\s+chặn|hạn\\s+chế|kiểm\\s+soát|quản\\s+lý|đánh\\s+giá|phân\\s+tích|xác\\s+định|nhấn\\s+mạnh|khẳng\\s+định|cho\\s+thấy|chứng\\s+minh|giải\\s+thích|mô\\s+tả|đề\\s+cập\\s+đến|ám\\s+chỉ)'
       + '(?:\\s+(?:về|của|đối\\s+với|xoay\\s+quanh|một\\s+hoặc\\s+nhiều|một|các|những))?'
-      + '|\\b(?:từ\\s+khóa|khi|trong|là|như\\s+một|như\\s+các|như\\s+là|như|theo|do|vào|với|cho|để|bằng|tại|trên|dưới|hay|hoặc|và)\\b(?:\\s+(?:một\\s+hoặc\\s+nhiều|một|các|những))?'
+      + '|\\b(?:từ\\s+khóa|khi|trong|là|như\\s+một|như\\s+các|như\\s+là|như|theo|do|vào|với|cho|để|bằng|tại|trên|dưới|hay|hoặc|và|về|từ|bởi|giữa|qua|trước|sau|ngoài|cùng)\\b(?:\\s+(?:một\\s+hoặc\\s+nhiều|một|các|những))?'
       + ')\\s+',
       'gi'
     );
@@ -3706,6 +4245,17 @@ class LayoutTransApp {
         clause = clause.slice(artMatch[0].length);
       }
 
+      // 6. Cap Vietnamese term length at 7 words so whole clauses are never accidentally bolded
+      const words = clause.trim().split(/\s+/).filter(Boolean);
+      if (words.length > 7) {
+        const keepPhrase = words.slice(-6).join(' ');
+        const cutIdx = clause.lastIndexOf(keepPhrase);
+        if (cutIdx > 0) {
+          prefix += clause.slice(0, cutIdx);
+          clause = clause.slice(cutIdx);
+        }
+      }
+
       return { prefix, viTerm: clause };
     };
 
@@ -3724,9 +4274,7 @@ class LayoutTransApp {
     const bilingualAndExplainPattern = /\(([^()\n]{2,220})\)(?:(\s*(?:\[\d[^\]]*\]|đầy vấn đề|bên trong máy tính)?\s*)(\[hiểu đơn giản:\s*[^\]]+\]))?|(\[hiểu đơn giản:\s*[^\]]+\])/gi;
 
     blocks.forEach(block => {
-      if (block.dataset.termsFormatted === 'true') return;
-
-      // Unwrap any partial term spans if paragraph was previously merged
+      // Always unwrap any previous .term-gloss / .term-vi / .term-en / .term-explain spans first so re-running cleans up any old mis-formatted Author-Year citations
       block.querySelectorAll('.term-gloss, .term-vi, .term-en, .term-explain').forEach(span => {
         span.replaceWith(...span.childNodes);
       });
@@ -3827,16 +4375,141 @@ class LayoutTransApp {
   linkifyCitationsAndFootnotes(root) {
     if (!root) return;
 
-    // 1. Ensure every .reference-entry has id="ref-N"
-    [...root.querySelectorAll('.reference-entry')].forEach(entry => {
+    const normalizeKey = str => String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+
+    // 0. Unwrap any existing in-text citation/footnote links inside prose so re-running never creates duplicate or stale links
+    [...root.querySelectorAll('a.citation-link, a.footnote-link')].forEach(a => {
+      if (a.closest('.references-section, .page-footnotes, .paper-doi-line')) return;
+      a.replaceWith(...a.childNodes);
+    });
+    root.normalize();
+
+    // 1. Ensure every .reference-entry has id="ref-N", index by (author, year) AND author-only for Author-Year citations,
+    //    and linkify plain-text https:// URLs or DOIs inside .reference-text
+    const refNums = new Set();
+    const authorYearToRefNum = new Map();
+    const authorToRefNums = new Map();
+
+    // Known original-work publication years for classic philosophical/historical editions (e.g. Kant 1795/1983, Rawls 1971/1999, Lenin 1902/1961)
+    const classicOriginalYearAliases = {
+      kant: ['1795'],
+      rawls: ['1971'],
+      lenin: ['1902'],
+      asimov: ['1954'],
+      schell: ['1982'],
+      bookchin: ['1971'],
+      kropotkin: ['1902'],
+      waltz: ['1954']
+    };
+
+    [...root.querySelectorAll('.reference-entry')].forEach((entry, idx) => {
       const numEl = entry.querySelector('.reference-number');
       const numMatch = (numEl?.textContent || '').match(/\[(\d+)\]/);
-      if (numMatch) {
-        const refNum = numMatch[1];
-        entry.id = `ref-${refNum}`;
-        entry.dataset.refNum = refNum;
+      const refNum = numMatch ? numMatch[1] : String(idx + 1);
+      entry.id = `ref-${refNum}`;
+      entry.dataset.refNum = refNum;
+      refNums.add(refNum);
+
+      const refTextEl = entry.querySelector('.reference-text') || entry;
+      const rawRefText = (refTextEl.textContent || '').replace(/\s+/g, ' ').trim();
+
+      // Extract leading author block before "(YYYY[a-c]?)" and all 4-digit years in the entry
+      const yearMatch = rawRefText.match(/\((1[789]\d{2}|20\d{2})([a-c])?\)/i)
+        || rawRefText.match(/\b(1[789]\d{2}|20\d{2})([a-c])?\b/);
+      if (yearMatch) {
+        const mainYear = yearMatch[1].toLowerCase();
+        const suffix = (yearMatch[2] || '').toLowerCase();
+        const fullYear = `${mainYear}${suffix}`;
+        const authorHead = rawRefText.slice(0, yearMatch.index).trim();
+        // Extract primary surnames/acronyms from authorHead (e.g. "Alcott B", "Barrett S", "IPCC", "Bostrom N, Cirkovic MM")
+        const authorTokens = authorHead
+          .split(/[,;&]|\band\b|\bvà\b/i)
+          .map(part => {
+            const cleaned = part.trim().replace(/\b[A-Z]{1,3}\s*$/, '').trim();
+            const words = cleaned.split(/\s+/).filter(Boolean);
+            return words[0] ? normalizeKey(words[0]) : '';
+          })
+          .filter(k => k.length >= 2);
+
+        const firstAuthor = authorTokens[0];
+        if (firstAuthor) {
+          if (!authorYearToRefNum.has(`${firstAuthor}:${fullYear}`)) {
+            authorYearToRefNum.set(`${firstAuthor}:${fullYear}`, refNum);
+          }
+          if (!authorYearToRefNum.has(`${firstAuthor}:${mainYear}`)) {
+            authorYearToRefNum.set(`${firstAuthor}:${mainYear}`, refNum);
+          }
+          // Also index any "(Original work published YYYY)" year inside the reference text
+          const origPubMatch = rawRefText.match(/Original work published\s+(1[789]\d{2}|20\d{2})/i);
+          if (origPubMatch) {
+            authorYearToRefNum.set(`${firstAuthor}:${origPubMatch[1]}`, refNum);
+          }
+          if (classicOriginalYearAliases[firstAuthor]) {
+            classicOriginalYearAliases[firstAuthor].forEach(origYr => {
+              authorYearToRefNum.set(`${firstAuthor}:${origYr}`, refNum);
+            });
+          }
+          if (!authorToRefNums.has(firstAuthor)) {
+            authorToRefNums.set(firstAuthor, []);
+          }
+          authorToRefNums.get(firstAuthor).push(refNum);
+        }
+        authorTokens.slice(1).forEach(coAuthor => {
+          if (!authorYearToRefNum.has(`${coAuthor}:${fullYear}`)) {
+            authorYearToRefNum.set(`${coAuthor}:${fullYear}`, refNum);
+          }
+          if (!authorYearToRefNum.has(`${coAuthor}:${mainYear}`)) {
+            authorYearToRefNum.set(`${coAuthor}:${mainYear}`, refNum);
+          }
+        });
+      }
+
+      // Linkify plain-text URLs and DOIs inside .reference-text
+      if (refTextEl && !refTextEl.querySelector('a[href^="http"]')) {
+        const refHtml = refTextEl.innerHTML || '';
+        if (/https?:\/\/[^\s<")]+|\b10\.\d{4,9}\/[^\s<")]+/i.test(refHtml)) {
+          refTextEl.innerHTML = refHtml.replace(
+            /(https?:\/\/[^\s<")]+|\b10\.\d{4,9}\/[^\s<")]+)/gi,
+            (match) => {
+              const cleanMatch = match.replace(/[.,;]+$/, '');
+              const trailing = match.slice(cleanMatch.length);
+              const href = cleanMatch.toLowerCase().startsWith('http')
+                ? cleanMatch
+                : `https://doi.org/${cleanMatch}`;
+              return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="citation-link">${cleanMatch}</a>${trailing}`;
+            }
+          );
+        }
       }
     });
+
+    const resolveAuthorYearRef = (authorRaw, yearRaw, secondAuthorRaw = '') => {
+      const aKey = normalizeKey(authorRaw);
+      const bKey = normalizeKey(secondAuthorRaw);
+      const yKey = String(yearRaw || '').trim().toLowerCase();
+      if (!aKey || !yKey) return null;
+      const baseYear = yKey.replace(/[a-c]$/, '');
+      if (bKey && bKey !== aKey) {
+        if (authorYearToRefNum.has(`${bKey}:${yKey}`)) return authorYearToRefNum.get(`${bKey}:${yKey}`);
+        if (authorYearToRefNum.has(`${bKey}:${baseYear}`)) return authorYearToRefNum.get(`${bKey}:${baseYear}`);
+      }
+      if (authorYearToRefNum.has(`${aKey}:${yKey}`)) return authorYearToRefNum.get(`${aKey}:${yKey}`);
+      if (authorYearToRefNum.has(`${aKey}:${baseYear}`)) return authorYearToRefNum.get(`${aKey}:${baseYear}`);
+      // If year contains slash like "1795/1983", try each part
+      if (yKey.includes('/')) {
+        for (const part of yKey.split('/')) {
+          const p = part.trim();
+          if (authorYearToRefNum.has(`${aKey}:${p}`)) return authorYearToRefNum.get(`${aKey}:${p}`);
+        }
+      }
+      const list = authorToRefNums.get(aKey);
+      if (list && list.length === 1) return list[0];
+      return null;
+    };
 
     // 2. Ensure every footnote <p> inside .page-footnotes has id="footnote-N" and a back-link "↩"
     const footnoteNums = new Set();
@@ -3861,26 +4534,46 @@ class LayoutTransApp {
       }
     });
 
-    // 3. Linkify in-text <sup>1</sup>, <sup>2</sup>, <sup>3</sup> footnote superscripts
+    // 3. Linkify in-text <sup>1</sup>, <sup>2</sup>, <sup>3</sup> superscripts (to #footnote-N if footnote exists, else to #ref-N if reference exists)
     const assignedFootnoteRefs = new Set();
+    const assignedCiteRefs = new Set();
     [...root.querySelectorAll('p sup, li sup, td sup, blockquote sup')].forEach(sup => {
       if (sup.closest('.page-footnotes, .references-section, .authors-block, .source-page-toolbar')) return;
+      const parentText = (sup.parentElement?.textContent || '').trim();
+      // Do not turn author affiliation superscripts in "Tác giả liên hệ: ... 1 Đại học Oslo" into citation/footnote links
+      if (/^Tác\s+giả\s+liên\s+hệ\s*:|@/i.test(parentText)) {
+        const existingLink = sup.querySelector('a');
+        if (existingLink) {
+          sup.removeAttribute('id');
+          sup.textContent = existingLink.textContent || '';
+        }
+        return;
+      }
       if (sup.querySelector('a')) return;
       const numStr = (sup.textContent || '').trim();
-      if (!/^\d{1,2}$/.test(numStr)) return;
-      if (footnoteNums.size > 0 && !footnoteNums.has(numStr)) return;
+      if (!/^\d{1,3}$/.test(numStr)) return;
 
-      if (!assignedFootnoteRefs.has(numStr)) {
-        sup.id = `footnote-ref-${numStr}`;
-        assignedFootnoteRefs.add(numStr);
+      if (footnoteNums.has(numStr)) {
+        if (!assignedFootnoteRefs.has(numStr)) {
+          sup.id = `footnote-ref-${numStr}`;
+          assignedFootnoteRefs.add(numStr);
+        }
+        sup.innerHTML = `<a href="#footnote-${numStr}" class="footnote-link" title="Nhấn để nhảy tới Chú thích ${numStr}">${numStr}</a>`;
+      } else if (refNums.has(numStr)) {
+        if (!assignedCiteRefs.has(numStr)) {
+          sup.id = `cite-ref-${numStr}`;
+          assignedCiteRefs.add(numStr);
+        }
+        sup.innerHTML = `<a href="#ref-${numStr}" class="citation-link" data-ref="${numStr}" title="Nhấn để nhảy tới Tài liệu tham khảo [${numStr}]">${numStr}</a>`;
       }
-      sup.innerHTML = `<a href="#footnote-${numStr}" class="footnote-link" title="Nhấn để nhảy tới Chú thích ${numStr}">${numStr}</a>`;
     });
 
-    // 4. Linkify Unicode superscript digits (¹²³) and bracketed citations ([36], [1, 67], [30–32], [31, tr. 138]) in prose text nodes
+    // 4. Linkify bracketed citations ([36], [1, 67]), parenthetical numeric citations ((1), (1, 2)),
+    //    Author-Year citations ((Barrett 2007), (Bull 1977; Buzan 2004), (IPCC 2022a, b), Kant (1795/1983)),
+    //    and Table/Figure references (Bảng 1, Hình 1) in prose text nodes
     const unicodeSupMap = { '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
     const citationBracketRe = /\[(\d{1,3}(?:\s*(?:[-–,]\s*\d{1,3}|,\s*(?:tr|p|pp)\.?\s*\d+(?:[-–]\d+)?))*)\]/g;
-    const assignedCiteRefs = new Set();
+    const citationParenNumRe = /\((\d{1,3}(?:\s*[-–,]\s*\d{1,3})*)\)/g;
 
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     const candidateTextNodes = [];
@@ -3888,11 +4581,11 @@ class LayoutTransApp {
     while ((node = walker.nextNode())) {
       const parent = node.parentElement;
       if (!parent) continue;
-      if (parent.closest('a, .references-section, .page-footnotes, .authors-block, .source-page-toolbar, .figure-action-bar, .term-explain, script, style, .katex')) {
+      if (parent.closest('a, .references-section, .page-footnotes, .authors-block, .source-page-toolbar, .figure-action-bar, .term-explain, caption, figcaption, script, style, .katex')) {
         continue;
       }
       const val = node.nodeValue || '';
-      if (/\[\d|[¹²³⁴⁵⁶⁷⁸⁹]/.test(val)) {
+      if (/\[\d|\(\d|[¹²³⁴⁵⁶⁷⁸⁹]|\b(?:1[789]\d{2}|20\d{2})[a-c]?\b|\b(?:Bảng|Table|Hình|Figure|Fig\.?)\s*\d+/i.test(val)) {
         candidateTextNodes.push(node);
       }
     }
@@ -3905,43 +4598,174 @@ class LayoutTransApp {
       "'": '&#39;'
     }[ch]));
 
+    const buildRefAnchor = (refNum, labelText) => {
+      let idAttr = '';
+      if (!assignedCiteRefs.has(refNum)) {
+        assignedCiteRefs.add(refNum);
+        idAttr = ` id="cite-ref-${refNum}"`;
+      }
+      return `<a href="#ref-${refNum}"${idAttr} class="citation-link" data-ref="${refNum}" title="Nhấn để nhảy tới Tài liệu tham khảo [${refNum}]">${labelText}</a>`;
+    };
+
     candidateTextNodes.forEach(textNode => {
       const raw = textNode.nodeValue || '';
       let changed = false;
 
-      // Replace bracketed citations first on escaped text
+      // 4a. Bracketed numeric citations [1], [1, 2], [31, tr. 138]
       let html = escapeHtml(raw).replace(citationBracketRe, (fullMatch, inner) => {
         changed = true;
-        // Replace each reference number inside [...] except page numbers after "tr.", "p.", "pp."
         const linkedInner = inner.replace(
           /((?:tr|p|pp)\.?\s*\d+(?:[-–]\d+)?)|(\b\d{1,3}\b)/gi,
           (m, pagePart, refNum) => {
             if (pagePart) return pagePart;
             const n = parseInt(refNum, 10);
             if (!Number.isInteger(n) || n < 1 || n > 400) return m;
-            let idAttr = '';
-            if (!assignedCiteRefs.has(refNum)) {
-              assignedCiteRefs.add(refNum);
-              idAttr = ` id="cite-ref-${refNum}"`;
-            }
-            return `<a href="#ref-${refNum}"${idAttr} class="citation-link" data-ref="${refNum}" title="Nhấn để nhảy tới Tài liệu tham khảo [${refNum}]">${refNum}</a>`;
+            return buildRefAnchor(refNum, refNum);
           }
         );
         return `[${linkedInner}]`;
       });
 
-      // Replace Unicode superscript footnote markers ¹²³
+      // 4b. Parenthetical numeric citations (1), (1, 2, 3) when matching existing #ref-N or #footnote-N
+      if (/\(\d/.test(html)) {
+        html = html.replace(citationParenNumRe, (fullMatch, inner) => {
+          const nums = inner.split(/[-–,]/).map(s => s.trim()).filter(Boolean);
+          const allValidRefs = nums.length > 0 && nums.every(n => refNums.has(n) || footnoteNums.has(n));
+          if (!allValidRefs) return fullMatch;
+          changed = true;
+          const linkedInner = inner.replace(/\b(\d{1,3})\b/g, (m, numStr) => {
+            if (refNums.has(numStr)) return buildRefAnchor(numStr, numStr);
+            if (footnoteNums.has(numStr)) {
+              let idAttr = '';
+              if (!assignedFootnoteRefs.has(numStr)) {
+                assignedFootnoteRefs.add(numStr);
+                idAttr = ` id="footnote-ref-${numStr}"`;
+              }
+              return `<a href="#footnote-${numStr}"${idAttr} class="footnote-link" title="Nhấn để nhảy tới Chú thích ${numStr}">${numStr}</a>`;
+            }
+            return m;
+          });
+          return `(${linkedInner})`;
+        });
+      }
+
+      // 4c. Author-Year parenthetical citations: e.g. "(Barrett 2007)", "(Bull 1977; Buzan 2004)", "(IPCC 2022a, b)", "(Bostrom và Cirkovic 2008)"
+      if (authorYearToRefNum.size > 0 && /\([^()\n]*\b(?:1[789]\d{2}|20\d{2})[a-c]?\b[^()\n]*\)/.test(html)) {
+        html = html.replace(/\(([^()\n]{3,220})\)/g, (fullMatch, inner) => {
+          if (!/\b(?:1[789]\d{2}|20\d{2})[a-c]?\b/.test(inner)) return fullMatch;
+          if (inner.includes('<a ')) return fullMatch;
+
+          // Case 1: Narrative citation where Author precedes "(1795/1983)" or "(2007)" directly in the same text node
+          // (Handled in 4d below if inner is pure year)
+          if (/^(?:1[789]\d{2}|20\d{2})[a-c]?(?:\/(?:1[789]\d{2}|20\d{2})[a-c]?)?(?:\s*,\s*(?:tr|p|pp)\.?\s*\d+(?:[-–]\d+)?)?$/i.test(inner.trim())) {
+            return fullMatch;
+          }
+
+          let innerChanged = false;
+          const segments = inner.split(';');
+          const linkedSegments = segments.map(seg => {
+            // Match Author block (including comma-separated or "và"/"and"/"et al." multi-author lists) + Year(s)
+            const segMatch = seg.match(/^(\s*(?:xem(?:\s+thêm)?|ví\s+dụ\s*:?|e\.g\.|cf\.|theo)?\s*,?\s*)([A-ZÀ-Ỵ][A-Za-zÀ-ỹ'`’-]+(?:(?:\s*,\s*|\s+)(?:và|and|&amp;|et\s+al\.?|cộng\s+sự|[A-ZÀ-Ỵ][A-Za-zÀ-ỹ'`’-]+)){0,6}?)\s*,?\s*((?:1[789]\d{2}|20\d{2})[a-c]?(?:\/(?:1[789]\d{2}|20\d{2})[a-c]?)?(?:\s*,\s*(?:(?:1[789]\d{2}|20\d{2})[a-c]?|[a-c])\b)*)(.*)$/i);
+            if (!segMatch) return seg;
+            const [, leadPrefix, authorPart, yearsPart, tailPart] = segMatch;
+            const authorCandidates = authorPart
+              .split(/[,;&]|\bvà\b|\band\b|\bet\s+al\.?\b|\bcộng\s+sự\b/i)
+              .map(s => s.trim().split(/\s+/)[0])
+              .filter(Boolean);
+            const primaryAuthor = authorCandidates[0] || authorPart.trim().split(/\s+/)[0];
+            const secondAuthor = authorCandidates[1] || '';
+            const firstYearMatch = yearsPart.match(/(1[789]\d{2}|20\d{2})([a-c])?(?:\/(1[789]\d{2}|20\d{2})([a-c])?)?/i);
+            if (!firstYearMatch) return seg;
+
+            let refNum = resolveAuthorYearRef(primaryAuthor, firstYearMatch[0], secondAuthor);
+            if (!refNum) {
+              for (const cand of authorCandidates) {
+                refNum = resolveAuthorYearRef(cand, firstYearMatch[0]);
+                if (refNum) break;
+              }
+            }
+            if (!refNum) return seg;
+
+            innerChanged = true;
+            // Also check if yearsPart has multiple years/letters like "2019, 2021, 2024" or "2022a, b"
+            const yearTokens = yearsPart.split(/\s*,\s*/).filter(Boolean);
+            if (yearTokens.length > 1) {
+              let baseYr = (firstYearMatch[1] || '').toLowerCase();
+              const linkedYrs = yearTokens.map((yt, idx) => {
+                const fullYr = /^[a-c]$/i.test(yt) ? `${baseYr}${yt.toLowerCase()}` : yt;
+                const yrMatch = fullYr.match(/^(\d{4})/);
+                if (yrMatch) baseYr = yrMatch[1];
+                const subRef = resolveAuthorYearRef(primaryAuthor, fullYr) || refNum;
+                const label = idx === 0 ? `${authorPart} ${yt}` : yt;
+                return buildRefAnchor(subRef, label);
+              });
+              return `${leadPrefix}${linkedYrs.join(', ')}${tailPart}`;
+            }
+
+            const CiteLabel = `${authorPart} ${yearsPart}`;
+            return `${leadPrefix}${buildRefAnchor(refNum, CiteLabel)}${tailPart}`;
+          });
+
+          if (innerChanged) {
+            changed = true;
+            return `(${linkedSegments.join(';')})`;
+          }
+          return fullMatch;
+        });
+      }
+
+      // 4d. Narrative Author (Year) citations: e.g. "Kant (1795/1983)", "Rawls (1971/1999)", "Barrett (2007)", "Baum và Barrett (2018)", "Rolnick và cộng sự (2022)"
+      if (authorYearToRefNum.size > 0 && /\(\s*(?:1[789]\d{2}|20\d{2})[a-c]?/.test(html)) {
+        html = html.replace(
+          /\b([A-ZÀ-Ỵ][A-Za-zÀ-ỹ'`’-]+(?:(?:\s*,\s*|\s+)(?:và|and|&amp;|et\s+al\.?|cộng\s+sự|[A-ZÀ-Ỵ][A-Za-zÀ-ỹ'`’-]+)){0,4}?)\s*\(((?:1[789]\d{2}|20\d{2})[a-c]?(?:\/(?:1[789]\d{2}|20\d{2})[a-c]?)?(?:\s*,\s*(?:tr|p|pp)\.?\s*\d+(?:[-–]\d+)?)?)\)/g,
+          (fullMatch, authorStr, yearInner) => {
+            const words = authorStr
+              .split(/[,;&]|\bvà\b|\band\b|\bet\s+al\.?\b|\bcộng\s+sự\b/i)
+              .map(s => s.trim().split(/\s+/)[0])
+              .filter(Boolean);
+            const yearToken = (yearInner.match(/(?:1[789]\d{2}|20\d{2})[a-c]?(?:\/(?:1[789]\d{2}|20\d{2})[a-c]?)?/) || [])[0] || '';
+            let refNum = null;
+            for (const w of words) {
+              refNum = resolveAuthorYearRef(w, yearToken);
+              if (refNum) break;
+            }
+            if (!refNum) return fullMatch;
+            changed = true;
+            return `<a href="#ref-${refNum}" class="citation-link" data-ref="${refNum}" title="Nhấn để nhảy tới Tài liệu tham khảo [${refNum}]">${authorStr}</a> (${buildRefAnchor(refNum, yearInner)})`;
+          }
+        );
+      }
+
+      // 4e. Linkify in-text "Bảng N" / "Hình N" mentions to #table-N / #figure-N
+      if (/\b(?:Bảng|Table|Hình|Figure|Fig\.?)\s*\d+\b/i.test(html)) {
+        html = html.replace(/\b(Bảng|Table|Hình|Figure|Fig\.?)\s*(\d+)\b/gi, (fullMatch, kind, numStr) => {
+          const isTable = /^(?:bảng|table)$/i.test(kind);
+          const targetId = isTable ? `table-${numStr}` : `figure-${numStr}`;
+          if (!root.querySelector(`#${CSS.escape(targetId)}`)) return fullMatch;
+          changed = true;
+          return `<a href="#${targetId}" class="citation-link" title="Nhấn để cuộn tới ${kind} ${numStr}">${fullMatch}</a>`;
+        });
+      }
+
+      // 4f. Replace Unicode superscript footnote markers ¹²³
       if (/[¹²³⁴⁵⁶⁷⁸⁹]/.test(html)) {
         html = html.replace(/([¹²³⁴⁵⁶⁷⁸⁹])/g, (m, supChar) => {
           const numStr = unicodeSupMap[supChar];
-          if (!numStr || (footnoteNums.size > 0 && !footnoteNums.has(numStr))) return m;
-          changed = true;
-          let idAttr = '';
-          if (!assignedFootnoteRefs.has(numStr)) {
-            assignedFootnoteRefs.add(numStr);
-            idAttr = ` id="footnote-ref-${numStr}"`;
+          if (!numStr) return m;
+          if (footnoteNums.has(numStr)) {
+            changed = true;
+            let idAttr = '';
+            if (!assignedFootnoteRefs.has(numStr)) {
+              assignedFootnoteRefs.add(numStr);
+              idAttr = ` id="footnote-ref-${numStr}"`;
+            }
+            return `<sup${idAttr}><a href="#footnote-${numStr}" class="footnote-link" title="Nhấn để nhảy tới Chú thích ${numStr}">${numStr}</a></sup>`;
           }
-          return `<sup${idAttr}><a href="#footnote-${numStr}" class="footnote-link" title="Nhấn để nhảy tới Chú thích ${numStr}">${numStr}</a></sup>`;
+          if (refNums.has(numStr)) {
+            changed = true;
+            return `<sup>${buildRefAnchor(numStr, numStr)}</sup>`;
+          }
+          return m;
         });
       }
 
@@ -3952,15 +4776,110 @@ class LayoutTransApp {
       }
     });
 
-    // 5. Make [N] in .reference-number clickable back-links to #cite-ref-N so PDF & HTML readers can jump back to the body text
+    // 4g. Linkify author affiliation superscripts inside .authors-block (e.g. Henrik Skaug Sætra¹ -> ¹ Đại học Oslo)
+    const affMap = new Map();
+    [...root.querySelectorAll('.authors-block p, .authors-block div')].forEach(el => {
+      const sup = el.querySelector('sup');
+      if (!sup) return;
+      const numStr = (sup.textContent || '').replace(/\D+/g, '');
+      if (!numStr) return;
+      const textAfter = (el.textContent || '').trim();
+      // If the element starts with the superscript number or "Tác giả liên hệ:", it is an affiliation target
+      if (new RegExp(`^(?:Tác\\s+giả[^:]*:\\s*.*\\b)?${numStr}\\b`, 'i').test(textAfter) && /Đại học|University|Institute|Viện|Khoa|School|Department|@|Na Uy|Norway|USA|UK/i.test(textAfter)) {
+        sup.id = `affil-${numStr}`;
+        affMap.set(numStr, sup);
+      }
+    });
+    if (affMap.size > 0) {
+      [...root.querySelectorAll('.authors-block sup')].forEach(sup => {
+        if (sup.id && sup.id.startsWith('affil-')) return;
+        const numStr = (sup.textContent || '').replace(/\D+/g, '');
+        if (numStr && affMap.has(numStr)) {
+          sup.id = `affil-ref-${numStr}`;
+          sup.innerHTML = `<a href="#affil-${numStr}" class="footnote-link" title="Nhấn để xem đơn vị công tác ${numStr}">${numStr}</a>`;
+          const targetSup = affMap.get(numStr);
+          if (targetSup && !targetSup.querySelector('a')) {
+            targetSup.innerHTML = `<a href="#affil-ref-${numStr}" class="footnote-link" title="Quay lại tên tác giả">${numStr}</a>`;
+          }
+        }
+      });
+    }
+
+    // 5. Make EVERY [N] in .reference-number a clickable back-link to #cite-ref-N so PDF & HTML readers can ALWAYS jump back to the body text
     [...root.querySelectorAll('.reference-entry')].forEach(entry => {
       const refNum = entry.dataset.refNum;
       const numEl = entry.querySelector('.reference-number');
-      if (!refNum || !numEl || numEl.querySelector('a')) return;
-      if (assignedCiteRefs.has(refNum)) {
-        numEl.innerHTML = `<a href="#cite-ref-${refNum}" class="reference-number-link" title="Nhấn để quay lại vị trí trích dẫn [${refNum}] trong bài">[${refNum}]</a>`;
+      if (!refNum || !numEl) return;
+      if (!assignedCiteRefs.has(refNum)) {
+        // Pre-discover and tag the first paragraph in the body that cites this reference
+        const foundEl = this.findCitationInBodyForReference(root, refNum);
+        if (foundEl) assignedCiteRefs.add(refNum);
+      }
+      if (!numEl.querySelector('a')) {
+        numEl.innerHTML = `<a href="#cite-ref-${refNum}" class="reference-number-link" data-ref-num="${refNum}" title="Nhấn để quay lại vị trí trích dẫn [${refNum}] trong bài">[${refNum}]</a>`;
       }
     });
+  }
+
+  findCitationInBodyForReference(root, refNum) {
+    if (!root || !refNum) return null;
+    const existing = root.querySelector(`#cite-ref-${CSS.escape(String(refNum))}`)
+      || root.querySelector(`a.citation-link[data-ref="${CSS.escape(String(refNum))}"]`);
+    if (existing) {
+      if (!existing.id) existing.id = `cite-ref-${refNum}`;
+      return existing;
+    }
+
+    const refEntry = root.querySelector(`#ref-${CSS.escape(String(refNum))}`)
+      || root.querySelector(`.reference-entry[data-ref-num="${CSS.escape(String(refNum))}"]`);
+    const blocks = [...root.querySelectorAll('p, li, td, blockquote')].filter(
+      el => !el.closest('.references-section, .page-footnotes, .source-page-toolbar')
+    );
+
+    if (refEntry) {
+      const rawRef = (refEntry.querySelector('.reference-text')?.textContent || refEntry.textContent || '')
+        .replace(/^\s*\[\d+\]\s*/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const yrMatch = rawRef.match(/\((1[789]\d{2}|20\d{2})([a-c])?\)/i)
+        || rawRef.match(/\b(1[789]\d{2}|20\d{2})([a-c])?\b/);
+      const yearStr = yrMatch ? yrMatch[1] : '';
+      const authorHead = yrMatch ? rawRef.slice(0, yrMatch.index).trim() : rawRef.split(/[.,(]/)[0].trim();
+      const firstSurname = (authorHead.split(/[,;&\s]+/)[0] || '').replace(/[^A-Za-zÀ-ỹ'-]/g, '');
+
+      // Pass 1: Match both primary author surname AND year in the same paragraph
+      if (firstSurname.length >= 2 && yearStr) {
+        const surnameLower = firstSurname.toLowerCase();
+        for (const blk of blocks) {
+          const txt = (blk.textContent || '');
+          if (txt.toLowerCase().includes(surnameLower) && txt.includes(yearStr)) {
+            if (!blk.id) blk.id = `cite-ref-${refNum}`;
+            return blk;
+          }
+        }
+      }
+      // Pass 2: Match primary author surname in the body text
+      if (firstSurname.length >= 3) {
+        const surnameLower = firstSurname.toLowerCase();
+        for (const blk of blocks) {
+          const txt = (blk.textContent || '').toLowerCase();
+          if (txt.includes(surnameLower)) {
+            if (!blk.id) blk.id = `cite-ref-${refNum}`;
+            return blk;
+          }
+        }
+      }
+    }
+
+    // Pass 3: Match bracketed or parenthetical [refNum] in body text
+    const numRe = new RegExp(`\\[\\s*${refNum}\\s*\\]|\\(\\s*${refNum}\\s*\\)`);
+    for (const blk of blocks) {
+      if (numRe.test(blk.textContent || '')) {
+        if (!blk.id) blk.id = `cite-ref-${refNum}`;
+        return blk;
+      }
+    }
+    return null;
   }
 
   formatReferencesForSafeColumns(html) {
@@ -4261,6 +5180,9 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         const message = errorData.error?.message || `HTTP ${response.status} ${response.statusText}`;
+        if (response.status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(message)) {
+          this.recordModelQuotaExhausted(model, message);
+        }
         const apiError = new Error(`Google API (HTTP ${response.status}): ${message}`);
         apiError.httpStatus = response.status;
         apiError.code = errorData.error?.status || `HTTP_${response.status}`;
@@ -4268,6 +5190,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         throw apiError;
       }
 
+      this.recordModelRequestUsage(model);
       return await this.consumeGeminiStream(response, onText);
     } catch (error) {
       if (error.name === 'AbortError' && timeoutTriggered && !this.isPaused) {
@@ -4379,7 +5302,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const template = document.createElement('template');
     template.innerHTML = rawHtml;
     const allowedTags = new Set([
-      'SECTION', 'H1', 'H2', 'H3', 'H4', 'P', 'STRONG', 'EM', 'UL', 'OL', 'LI', 'TABLE',
+      'SECTION', 'H1', 'H2', 'H3', 'H4', 'P', 'STRONG', 'EM', 'UL', 'OL', 'LI', 'TABLE', 'CAPTION',
       'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'DIV', 'SPAN', 'FIGURE',
       'FIGCAPTION', 'SUP', 'SUB', 'BLOCKQUOTE', 'BR', 'A'
     ]);
@@ -4393,7 +5316,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       'figure-translation-box', 'figure-translation-header', 'figure-translation-table',
       'fig-comp-cell', 'fig-src-cell', 'fig-vi-cell',
       'translated-diagram', 'diagram-section', 'diagram-title', 'diagram-flow', 'diagram-box', 'diagram-arrow',
-      'table-scroll', 'page-footnotes', 'consolidated-footnotes', 'footnotes-title', 'footnote-item',
+      'table-scroll', 'table-caption', 'page-footnotes', 'consolidated-footnotes', 'footnotes-title', 'footnote-item',
       'footnote-link', 'footnote-backref', 'citation-link', 'reference-number-link',
       'term-vi', 'term-en', 'term-explain', 'term-gloss',
       'references-section', 'references-continuation', 'references-list', 'reference-item',
@@ -4907,6 +5830,103 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     } finally {
       this.testApiKeyBtn.disabled = false;
       this.testApiKeyBtn.textContent = 'Kiểm tra kết nối';
+    }
+  }
+
+  async checkModelsQuotaStatus() {
+    const key = (this.apiKeyInput?.value || this.apiKey || '').trim();
+    if (!key) {
+      if (this.apiKeyTestResult) {
+        this.apiKeyTestResult.style.display = 'flex';
+        this.apiKeyTestResult.className = 'api-test-result error';
+        this.apiKeyTestResult.innerHTML = '<span>⚠️ Vui lòng dán mã API Key vào ô trên trước khi kiểm tra Quota!</span>';
+      }
+      this.showToast('Vui lòng nhập API Key để kiểm tra Quota!', 'warning');
+      return;
+    }
+
+    if (this.checkModelQuotaBtn) {
+      this.checkModelQuotaBtn.disabled = true;
+      this.checkModelQuotaBtn.textContent = 'Đang dò Quota...';
+    }
+    if (this.apiKeyTestResult) {
+      this.apiKeyTestResult.style.display = 'flex';
+      this.apiKeyTestResult.className = 'api-test-result loading';
+      this.apiKeyTestResult.innerHTML = '<span>⏳ Đang kiểm tra hạn mức Quota trực tiếp của từng Model trên Google Gemini...</span>';
+    }
+
+    const modelsToProbe = [
+      { id: 'gemini-2.5-flash', label: 'Gemini 3.8 Flash (gemini-2.5-flash)' },
+      { id: 'gemini-2.5-flash-lite', label: 'Gemini 3.1 Flash-Lite (gemini-2.5-flash-lite)' },
+      { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview' },
+      { id: 'gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash-Lite Preview' },
+      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
+      { id: 'gemini-2.5-pro', label: 'Gemini Pro (gemini-2.5-pro)' }
+    ];
+
+    try {
+      const results = await Promise.all(modelsToProbe.map(async (m) => {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent?key=${encodeURIComponent(key)}`;
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: '1' }] }],
+              generationConfig: { maxOutputTokens: 1, temperature: 0 }
+            })
+          });
+          if (res.ok) {
+            return { ...m, status: 'ok', detail: '🟢 Còn Quota (Sẵn sàng dịch)' };
+          }
+          const errData = await res.json().catch(() => ({}));
+          const rawMsg = errData.error?.message || `HTTP ${res.status}`;
+          if (res.status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(rawMsg)) {
+            const retryMatch = rawMsg.match(/retry in\s+([0-9hms.]+)/i);
+            const retryText = retryMatch ? ` (Hồi sau: ${retryMatch[1].replace(/\.\d+s$/, 's')})` : '';
+            const isDaily = /per_day|free_tier_requests|RPD/i.test(rawMsg);
+            return {
+              ...m,
+              status: 'quota',
+              detail: `🔴 Hết Quota ${isDaily ? 'ngày (RPD)' : 'phút (RPM)'}${retryText}`
+            };
+          }
+          if (res.status === 404 || /not found|not supported/i.test(rawMsg)) {
+            return { ...m, status: 'unavailable', detail: '⚪ Không hỗ trợ trên Key này' };
+          }
+          return { ...m, status: 'error', detail: `🟠 Lỗi (${res.status})` };
+        } catch (e) {
+          return { ...m, status: 'error', detail: '🟠 Lỗi mạng' };
+        }
+      }));
+
+      const okCount = results.filter(r => r.status === 'ok').length;
+      const rowsHtml = results.map(r => (
+        `<div style="display:flex; justify-content:space-between; gap:10px; padding:3px 0; border-bottom:1px dashed rgba(148,163,184,0.2); font-size:12.5px;">
+          <strong>${r.label}</strong>
+          <span>${r.detail}</span>
+        </div>`
+      )).join('');
+
+      if (this.apiKeyTestResult) {
+        this.apiKeyTestResult.style.display = 'flex';
+        this.apiKeyTestResult.className = okCount > 0 ? 'api-test-result success' : 'api-test-result error';
+        this.apiKeyTestResult.innerHTML = `
+          <div style="width:100%;">
+            <div style="margin-bottom:6px; font-weight:600;">
+              ${okCount > 0
+                ? `✅ Có ${okCount}/${results.length} model đang CÒN QUOTA và sẵn sàng dịch ngay:`
+                : `⚠️ Cả ${results.length} model đều đang chạm trần Quota (Hạn mức ngày Free Tier tự động reset lúc 15:00 chiều giờ Việt Nam):`}
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      }
+    } finally {
+      if (this.checkModelQuotaBtn) {
+        this.checkModelQuotaBtn.disabled = false;
+        this.checkModelQuotaBtn.textContent = 'Kiểm tra Quota các Model';
+      }
     }
   }
 
@@ -6132,6 +7152,19 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const captionStyle = roles.captionItalic ? 'italic' : 'normal';
     const exportFontSize = this.fontSize || 16;
 
+    const cfg = this.colorConfig || DEFAULT_COLOR_CONFIG;
+    const exportBodyColor = cfg.enableBodyHeading && cfg.bodyColor ? cfg.bodyColor : '#1e293b';
+    const exportHeadingColor = cfg.enableBodyHeading && cfg.headingColor ? cfg.headingColor : '#0f172a';
+    const exportTermViColor = cfg.termViColorEnabled && cfg.termViColor ? cfg.termViColor : exportHeadingColor;
+    const exportTermViBg = cfg.termViBgEnabled && cfg.termViBg ? cfg.termViBg : 'transparent';
+    const exportTermViPad = cfg.termViBgEnabled ? '1px 5px' : '0';
+    const exportTermEnColor = cfg.termEnColorEnabled && cfg.termEnColor ? cfg.termEnColor : '#64748b';
+    const exportTermEnBg = cfg.termEnBgEnabled && cfg.termEnBg ? cfg.termEnBg : 'transparent';
+    const exportTermEnPad = cfg.termEnBgEnabled ? '1px 5px' : '0';
+    const exportTermExplainColor = cfg.termExplainColorEnabled && cfg.termExplainColor ? cfg.termExplainColor : '#64748b';
+    const exportTermExplainBg = cfg.termExplainBgEnabled && cfg.termExplainBg ? cfg.termExplainBg : 'transparent';
+    const exportTermExplainPad = cfg.termExplainBgEnabled ? '1px 5px' : '0';
+
     // Assemble all chunks with embedded high-DPI cropped author figures
     const fullExportContainer = document.createElement('div');
     this.chunks.forEach(c => {
@@ -6159,7 +7192,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
   <meta charset="UTF-8">
   <title>${title} — Bản dịch tiếng Việt</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lexend:wght@300;400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Manrope:wght@400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:ital,wght@0,400;0,600;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Work+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
@@ -6171,12 +7204,12 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       margin: 0 auto;
       padding: 3rem 1.5rem;
       background: #fafafa;
-      color: #1e293b;
+      color: ${exportBodyColor};
       line-height: 1.68;
       font-size: ${exportFontSize}px;
     }
-    p, li { font-family: ${bodyCss}; font-size: ${exportFontSize}px; }
-    h1, h2, h3, h4, .abstract-title, .callout-title { font-family: ${headingCss}; }
+    p, li { font-family: ${bodyCss}; font-size: ${exportFontSize}px; color: ${exportBodyColor}; }
+    h1, h2, h3, h4, .abstract-title, .callout-title { font-family: ${headingCss}; color: ${exportHeadingColor}; }
     .paper-journal-meta {
       font-family: ${headingCss};
       font-size: ${Math.max(11, Math.round(exportFontSize * 0.76))}px;
@@ -6199,14 +7232,14 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       color: #475569;
     }
     .paper-doi-line a { color: #4f46e5; text-decoration: none; }
-    h1 { font-size: ${this.h1Size}px; line-height: 1.24; color: #0f172a; margin: 0.8rem 0 1rem; }
-    h2 { font-size: ${this.h2Size}px; line-height: 1.3; color: #0f172a; margin: 1.5rem 0 0.8rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.4rem; }
-    h3 { font-size: ${this.h3Size}px; line-height: 1.35; color: #0f172a; margin: 1.2rem 0 0.6rem; }
+    h1 { font-size: ${this.h1Size}px; line-height: 1.24; color: ${exportHeadingColor}; margin: 0.8rem 0 1rem; }
+    h2 { font-size: ${this.h2Size}px; line-height: 1.3; color: ${exportHeadingColor}; margin: 1.5rem 0 0.8rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.4rem; }
+    h3 { font-size: ${this.h3Size}px; line-height: 1.35; color: ${exportHeadingColor}; margin: 1.2rem 0 0.6rem; }
     p { margin-bottom: 1.2rem; text-align: justify; }
-    .term-vi { font-weight: 700; color: #0f172a; }
-    .term-gloss { color: #64748b; }
-    .term-en { font-weight: 700; color: #64748b; }
-    .term-explain { font-style: italic; font-weight: 400; color: #64748b; }
+    .term-vi { font-weight: 700; color: ${exportTermViColor}; background-color: ${exportTermViBg}; padding: ${exportTermViPad}; border-radius: 4px; }
+    .term-gloss { color: ${exportTermEnColor}; }
+    .term-en { font-weight: 700; color: ${exportTermEnColor}; background-color: ${exportTermEnBg}; padding: ${exportTermEnPad}; border-radius: 4px; }
+    .term-explain { font-style: italic; font-weight: 400; color: ${exportTermExplainColor}; background-color: ${exportTermExplainBg}; padding: ${exportTermExplainPad}; border-radius: 4px; }
     .citation-link, .footnote-link, .footnote-backref, .reference-number-link {
       color: #4f46e5;
       text-decoration: none;
@@ -6253,7 +7286,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     .citation-return-pill:hover { background: #4338ca; }
     .authors-block { width: 100%; margin: 1rem 0 1.5rem; padding: 0.65rem 0; border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 0.45rem; }
     .author-row { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; column-gap: 1.25rem; row-gap: 0.25rem; padding: 3px 0; font-size: ${Math.max(12, Math.round(exportFontSize * 0.88))}px; }
-    .author-name { font-weight: 700; color: #0f172a; white-space: nowrap; flex-shrink: 0; }
+    .author-name { font-weight: 700; color: ${exportHeadingColor}; white-space: nowrap; flex-shrink: 0; }
     .author-affil { color: #64748b; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; flex: 1 1 260px; }
     .book-section, .source-page { margin: 0; padding: 0; }
     .source-page::before, .source-page-toolbar, .figure-action-bar { display: none !important; }
@@ -6268,6 +7301,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     .callout-title { font-weight: 700; margin-bottom: 0.5rem; color: #4338ca; }
     .table-scroll { width: 100%; max-width: 100%; overflow-x: auto; margin: 1.2rem 0; }
     .table-scroll table, table { width: 100%; border-collapse: collapse; margin: 0; border-top: 2px solid #0f172a; border-bottom: 2px solid #0f172a; font-family: ${bodyCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.45; }
+    caption.table-caption { caption-side: top; text-align: left; font-family: ${headingCss}; font-size: ${Math.max(12, Math.round(exportFontSize * 0.88))}px; font-weight: 700; color: ${exportHeadingColor}; padding: 0 0 8px 0; line-height: 1.4; }
     th { font-family: ${headingCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; padding: 9px 12px; text-align: left; font-weight: 700; border-bottom: 1.5px solid #0f172a; }
     td { font-family: ${bodyCss}; font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; vertical-align: top; overflow-wrap: anywhere; }
     .paper-figure, .figure-wrapper { margin: 2rem 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
@@ -6302,20 +7336,21 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         @bottom-center { content: ""; }
         @bottom-right { content: ""; }
       }
-      body { max-width: none; margin: 0; padding: 0; background: #fff; color: #111; font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; line-height: 1.44; }
-      p, li { font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; }
-      h1 { font-size: ${+(this.h1Size * 0.72).toFixed(2)}pt; }
-      h2 { font-size: ${+(this.h2Size * 0.72).toFixed(2)}pt; }
-      h3 { font-size: ${+(this.h3Size * 0.72).toFixed(2)}pt; }
-      .term-vi { font-weight: 700; color: #111; }
-      .term-gloss { color: #52525b; }
-      .term-en { font-weight: 700; color: #52525b; }
-      .term-explain { font-style: italic; font-weight: 400; color: #52525b; }
+      body { max-width: none; margin: 0; padding: 0; background: #fff; color: ${exportBodyColor}; font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; line-height: 1.44; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      p, li { font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; color: ${exportBodyColor}; }
+      h1 { font-size: ${+(this.h1Size * 0.72).toFixed(2)}pt; color: ${exportHeadingColor}; }
+      h2 { font-size: ${+(this.h2Size * 0.72).toFixed(2)}pt; color: ${exportHeadingColor}; }
+      h3 { font-size: ${+(this.h3Size * 0.72).toFixed(2)}pt; color: ${exportHeadingColor}; }
+      .term-vi { font-weight: 700; color: ${exportTermViColor}; background-color: ${exportTermViBg}; padding: ${exportTermViPad}; }
+      .term-gloss { color: ${exportTermEnColor}; }
+      .term-en { font-weight: 700; color: ${exportTermEnColor}; background-color: ${exportTermEnBg}; padding: ${exportTermEnPad}; }
+      .term-explain { font-style: italic; font-weight: 400; color: ${exportTermExplainColor}; background-color: ${exportTermExplainBg}; padding: ${exportTermExplainPad}; }
       .citation-link, .footnote-link, .footnote-backref, .reference-number-link { color: #1d4ed8; text-decoration: none; }
       .citation-return-pill { display: none !important; }
       .layout-2col, .book-columns-2 { display: block; width: 100%; margin: 0.35rem 0; }
       .table-scroll { overflow: visible; margin: 0.45rem 0; }
       .table-scroll table, table, th, td, .figure-translation-table, .figure-translation-table th, .figure-translation-table td { width: 100%; min-width: 0; font-size: ${+(exportFontSize * 0.72 * 0.82).toFixed(2)}pt; line-height: 1.32; }
+      caption.table-caption { font-size: ${+(exportFontSize * 0.72 * 0.88).toFixed(2)}pt; padding: 0 0 4pt 0; color: ${exportHeadingColor}; }
       .paper-figure { break-inside: auto; page-break-inside: auto; margin: 0.55rem 0; padding: 0.4rem 0; }
       .figure-image-slot { break-inside: avoid; page-break-inside: avoid; }
       .original-cropped-figure { width: 100%; max-height: 11.5cm; object-fit: contain; }
@@ -6348,12 +7383,52 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         el.classList.add('target-highlight-pulse');
         setTimeout(function() { el.classList.remove('target-highlight-pulse'); }, 2400);
       }
+      function findFallbackTarget(hashId) {
+        if (hashId.indexOf('cite-ref-') === 0) {
+          var refNum = hashId.replace('cite-ref-', '');
+          var existingLink = document.querySelector('a.citation-link[data-ref="' + refNum + '"]');
+          if (existingLink) {
+            existingLink.id = hashId;
+            return existingLink;
+          }
+          var refEntry = document.getElementById('ref-' + refNum) || document.querySelector('.reference-entry[data-ref-num="' + refNum + '"]');
+          var blocks = Array.prototype.slice.call(document.querySelectorAll('p, li, td, blockquote')).filter(function(el) {
+            return !el.closest('.references-section, .page-footnotes, .source-page-toolbar');
+          });
+          if (refEntry) {
+            var raw = (refEntry.textContent || '').replace(/^\s*\[\d+\]\s*/, '').replace(/\s+/g, ' ').trim();
+            var yrM = raw.match(/\((1[789]\d{2}|20\d{2})([a-c])?\)/i) || raw.match(/\b(1[789]\d{2}|20\d{2})([a-c])?\b/);
+            var yr = yrM ? yrM[1] : '';
+            var head = yrM ? raw.slice(0, yrM.index).trim() : raw.split(/[.,(]/)[0].trim();
+            var surname = (head.split(/[,;&\s]+/)[0] || '').replace(/[^A-Za-zÀ-ỹ'-]/g, '').toLowerCase();
+            if (surname.length >= 2 && yr) {
+              for (var i = 0; i < blocks.length; i++) {
+                var txt = blocks[i].textContent || '';
+                if (txt.toLowerCase().indexOf(surname) !== -1 && txt.indexOf(yr) !== -1) {
+                  blocks[i].id = hashId;
+                  return blocks[i];
+                }
+              }
+            }
+            if (surname.length >= 3) {
+              for (var j = 0; j < blocks.length; j++) {
+                if ((blocks[j].textContent || '').toLowerCase().indexOf(surname) !== -1) {
+                  blocks[j].id = hashId;
+                  return blocks[j];
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }
       document.addEventListener('click', function(e) {
         var link = e.target.closest('a[href^="#"]');
         if (!link) return;
         var hash = link.getAttribute('href');
         if (!hash || hash.length < 2) return;
-        var target = document.getElementById(hash.slice(1));
+        var hashId = hash.slice(1);
+        var target = document.getElementById(hashId) || findFallbackTarget(hashId);
         if (!target) return;
         e.preventDefault();
         if (link.classList.contains('citation-link') || link.classList.contains('footnote-link')) {
@@ -6612,6 +7687,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     this.chunkSizeDisplay.textContent = `${this.chunkSize} trang`;
     this.pendingFontPreference = this.fontPreference;
     this.syncTypographyInputsFromState();
+    this.syncColorStudioInputs();
     this.applyTranslationTypography(this.pendingFontPreference);
     this.customPromptInput.value = this.customPrompt;
 
@@ -6756,26 +7832,616 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
 
   loadSavedTheme() {
     const savedTheme = localStorage.getItem('layouttrans_theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', savedTheme);
-    this.updateThemeIcons(savedTheme);
+    this.setTheme(savedTheme, false);
+  }
+
+  setTheme(themeName, notify = true) {
+    const validThemes = ['light', 'sepia', 'sage', 'nordic', 'rose', 'dark', 'oled'];
+    const theme = validThemes.includes(themeName) ? themeName : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('layouttrans_theme', theme);
+    if (this.quickThemeSelector) {
+      this.quickThemeSelector.value = theme;
+    }
+    document.querySelectorAll('.theme-swatch-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-theme-val') === theme);
+    });
+    this.updateThemeIcons(theme);
+    if (notify) {
+      const labels = {
+        light: '☀️ Sáng chuẩn',
+        sepia: '📜 Giấy ấm Sepia',
+        sage: '🍵 Xanh Trà dịu mắt',
+        nordic: '🌊 Xanh Bắc Cực',
+        rose: '🌸 Hồng Phấn nhẹ',
+        dark: '🌙 Tối Đá Phiến',
+        oled: '🖤 Đen OLED'
+      };
+      this.showToast(`Đã đổi giao diện: ${labels[theme] || theme}`, 'info');
+    }
   }
 
   toggleTheme() {
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem('layouttrans_theme', newTheme);
-    this.updateThemeIcons(newTheme);
+    const isDarkish = currentTheme === 'dark' || currentTheme === 'oled';
+    this.setTheme(isDarkish ? 'light' : 'dark');
+  }
+
+  toggleCleanReadingMode(forceState = undefined) {
+    this.cleanReadingMode = typeof forceState === 'boolean' ? forceState : !this.cleanReadingMode;
+    document.body.classList.toggle('clean-reading-mode', this.cleanReadingMode);
+    if (this.exitCleanModeBtn) {
+      this.exitCleanModeBtn.style.display = this.cleanReadingMode ? 'inline-flex' : 'none';
+    }
+    if (this.toggleCleanModeBtn) {
+      this.toggleCleanModeBtn.classList.toggle('active', this.cleanReadingMode);
+    }
+    if (this.paneCleanModeBtn) {
+      this.paneCleanModeBtn.classList.toggle('active', this.cleanReadingMode);
+      this.paneCleanModeBtn.textContent = this.cleanReadingMode ? '👁 Hiện thanh' : '👁 Ẩn thanh';
+    }
+    if (this.cleanReadingMode) {
+      this.showToast('Đã bật Chế độ Tập trung (Ẩn thanh công cụ). Nhấn Esc hoặc nút góc phải dưới để hiện lại.', 'info');
+    }
   }
 
   updateThemeIcons(theme) {
-    if (theme === 'dark') {
-      this.themeIconDark.style.display = 'block';
-      this.themeIconLight.style.display = 'none';
-    } else {
-      this.themeIconDark.style.display = 'none';
-      this.themeIconLight.style.display = 'block';
+    const isDarkish = theme === 'dark' || currentThemeIsDark(theme);
+    function currentThemeIsDark(t) { return t === 'dark' || t === 'oled'; }
+    if (this.themeIconDark && this.themeIconLight) {
+      this.themeIconDark.style.display = isDarkish ? 'block' : 'none';
+      this.themeIconLight.style.display = isDarkish ? 'none' : 'block';
     }
+  }
+
+  // ==================== Custom Text Color & Highlight Studio ====================
+
+  bindColorStudioInputs() {
+    const readAndSave = () => {
+      if (!this.colorConfig) this.colorConfig = { ...DEFAULT_COLOR_CONFIG };
+      if (this.customBodyColorInput) this.colorConfig.bodyColor = this.customBodyColorInput.value;
+      if (this.customHeadingColorInput) this.colorConfig.headingColor = this.customHeadingColorInput.value;
+      if (this.enableCustomBodyHeadingColor) {
+        const enabled = Boolean(this.enableCustomBodyHeadingColor.checked);
+        this.colorConfig.enableBodyHeading = enabled;
+        this.colorConfig.enableCustomBodyHeadingColor = enabled;
+      }
+
+      if (this.termViColorInput) this.colorConfig.termViColor = this.termViColorInput.value;
+      if (this.termViColorEnabled) this.colorConfig.termViColorEnabled = Boolean(this.termViColorEnabled.checked);
+      if (this.termViBgInput) this.colorConfig.termViBg = this.termViBgInput.value;
+      if (this.termViBgEnabled) this.colorConfig.termViBgEnabled = Boolean(this.termViBgEnabled.checked);
+
+      if (this.termEnColorInput) this.colorConfig.termEnColor = this.termEnColorInput.value;
+      if (this.termEnColorEnabled) this.colorConfig.termEnColorEnabled = Boolean(this.termEnColorEnabled.checked);
+      if (this.termEnBgInput) this.colorConfig.termEnBg = this.termEnBgInput.value;
+      if (this.termEnBgEnabled) this.colorConfig.termEnBgEnabled = Boolean(this.termEnBgEnabled.checked);
+
+      if (this.termExplainColorInput) this.colorConfig.termExplainColor = this.termExplainColorInput.value;
+      if (this.termExplainColorEnabled) this.colorConfig.termExplainColorEnabled = Boolean(this.termExplainColorEnabled.checked);
+      if (this.termExplainBgInput) this.colorConfig.termExplainBg = this.termExplainBgInput.value;
+      if (this.termExplainBgEnabled) this.colorConfig.termExplainBgEnabled = Boolean(this.termExplainBgEnabled.checked);
+
+      localStorage.setItem('layouttrans_color_config_v1', JSON.stringify(this.colorConfig));
+      this.applyCustomColorConfig();
+    };
+
+    // Auto-enable checkbox when user picks a color directly on the color input
+    const bindColorPickerWithToggle = (colorInput, checkboxInput) => {
+      if (!colorInput) return;
+      const handler = () => {
+        if (checkboxInput && !checkboxInput.checked) {
+          checkboxInput.checked = true;
+        }
+        readAndSave();
+      };
+      colorInput.addEventListener('input', handler);
+      colorInput.addEventListener('change', handler);
+    };
+
+    bindColorPickerWithToggle(this.customBodyColorInput, this.enableCustomBodyHeadingColor);
+    bindColorPickerWithToggle(this.customHeadingColorInput, this.enableCustomBodyHeadingColor);
+    bindColorPickerWithToggle(this.termViColorInput, this.termViColorEnabled);
+    bindColorPickerWithToggle(this.termViBgInput, this.termViBgEnabled);
+    bindColorPickerWithToggle(this.termEnColorInput, this.termEnColorEnabled);
+    bindColorPickerWithToggle(this.termEnBgInput, this.termEnBgEnabled);
+    bindColorPickerWithToggle(this.termExplainColorInput, this.termExplainColorEnabled);
+    bindColorPickerWithToggle(this.termExplainBgInput, this.termExplainBgEnabled);
+
+    [
+      this.enableCustomBodyHeadingColor,
+      this.termViColorEnabled,
+      this.termViBgEnabled,
+      this.termEnColorEnabled,
+      this.termEnBgEnabled,
+      this.termExplainColorEnabled,
+      this.termExplainBgEnabled
+    ].forEach(chk => {
+      if (chk) chk.addEventListener('change', readAndSave);
+    });
+
+    // Quick Color Preset Dots (supports both .color-dot-btn and .color-dot)
+    document.querySelectorAll('.quick-color-dots').forEach(group => {
+      const targetRole = group.getAttribute('data-target');
+      group.querySelectorAll('.color-dot-btn, .color-dot').forEach(dot => {
+        dot.addEventListener('click', (e) => {
+          e.preventDefault();
+          const hex = dot.getAttribute('data-color');
+          if (!hex) return;
+          if (targetRole === 'bodyText') {
+            if (this.customBodyColorInput) this.customBodyColorInput.value = hex;
+            if (this.customHeadingColorInput) this.customHeadingColorInput.value = hex;
+            if (this.enableCustomBodyHeadingColor) this.enableCustomBodyHeadingColor.checked = true;
+          } else if (targetRole === 'termVi') {
+            if (this.termViColorInput) this.termViColorInput.value = hex;
+            if (this.termViColorEnabled) this.termViColorEnabled.checked = true;
+          } else if (targetRole === 'termEn') {
+            if (this.termEnColorInput) this.termEnColorInput.value = hex;
+            if (this.termEnColorEnabled) this.termEnColorEnabled.checked = true;
+          } else if (targetRole === 'termExplain') {
+            if (this.termExplainColorInput) this.termExplainColorInput.value = hex;
+            if (this.termExplainColorEnabled) this.termExplainColorEnabled.checked = true;
+          }
+          readAndSave();
+        });
+      });
+    });
+
+    // One-Click Color Combo Presets
+    const COLOR_COMBOS = {
+      default: { ...DEFAULT_COLOR_CONFIG },
+      ocean: {
+        ...DEFAULT_COLOR_CONFIG,
+        termViColor: '#0284c7', termViColorEnabled: true,
+        termEnColor: '#0f766e', termEnColorEnabled: true,
+        termExplainColor: '#0369a1', termExplainColorEnabled: true
+      },
+      violet: {
+        ...DEFAULT_COLOR_CONFIG,
+        termViColor: '#7c3aed', termViColorEnabled: true,
+        termEnColor: '#4f46e5', termEnColorEnabled: true,
+        termExplainColor: '#6d28d9', termExplainColorEnabled: true
+      },
+      amber: {
+        ...DEFAULT_COLOR_CONFIG,
+        termViColor: '#b45309', termViColorEnabled: true,
+        termEnColor: '#15803d', termEnColorEnabled: true,
+        termExplainColor: '#a16207', termExplainColorEnabled: true
+      },
+      highlight: {
+        ...DEFAULT_COLOR_CONFIG,
+        termViColor: '#0f172a', termViColorEnabled: true,
+        termViBg: '#fef08a', termViBgEnabled: true,
+        termEnColor: '#1e3a8a', termEnColorEnabled: true,
+        termEnBg: '#e0e7ff', termEnBgEnabled: true,
+        termExplainColor: '#065f46', termExplainColorEnabled: true,
+        termExplainBg: '#dcfce7', termExplainBgEnabled: true
+      }
+    };
+
+    document.querySelectorAll('.color-combo-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const comboKey = btn.getAttribute('data-combo');
+        if (!comboKey || !COLOR_COMBOS[comboKey]) return;
+        this.colorConfig = { ...COLOR_COMBOS[comboKey] };
+        localStorage.setItem('layouttrans_color_config_v1', JSON.stringify(this.colorConfig));
+        this.syncColorStudioInputs();
+        this.applyCustomColorConfig();
+        document.querySelectorAll('.color-combo-btn').forEach(b => b.classList.toggle('active', b === btn));
+        this.showToast(`Đã áp dụng phối màu chữ: ${btn.textContent.trim()}`, 'info');
+      });
+    });
+
+    this.syncColorStudioInputs();
+  }
+
+  syncColorStudioInputs() {
+    const cfg = this.colorConfig || DEFAULT_COLOR_CONFIG;
+    const bodyHeadingOn = Boolean(cfg.enableBodyHeading || cfg.enableCustomBodyHeadingColor);
+    if (this.customBodyColorInput) this.customBodyColorInput.value = cfg.bodyColor || '#1e293b';
+    if (this.customHeadingColorInput) this.customHeadingColorInput.value = cfg.headingColor || '#0f172a';
+    if (this.enableCustomBodyHeadingColor) this.enableCustomBodyHeadingColor.checked = bodyHeadingOn;
+
+    if (this.termViColorInput) this.termViColorInput.value = cfg.termViColor || '#0f172a';
+    if (this.termViColorEnabled) this.termViColorEnabled.checked = Boolean(cfg.termViColorEnabled);
+    if (this.termViBgInput) this.termViBgInput.value = cfg.termViBg || '#fef08a';
+    if (this.termViBgEnabled) this.termViBgEnabled.checked = Boolean(cfg.termViBgEnabled);
+
+    if (this.termEnColorInput) this.termEnColorInput.value = cfg.termEnColor || '#64748b';
+    if (this.termEnColorEnabled) this.termEnColorEnabled.checked = Boolean(cfg.termEnColorEnabled);
+    if (this.termEnBgInput) this.termEnBgInput.value = cfg.termEnBg || '#e0e7ff';
+    if (this.termEnBgEnabled) this.termEnBgEnabled.checked = Boolean(cfg.termEnBgEnabled);
+
+    if (this.termExplainColorInput) this.termExplainColorInput.value = cfg.termExplainColor || '#64748b';
+    if (this.termExplainColorEnabled) this.termExplainColorEnabled.checked = Boolean(cfg.termExplainColorEnabled);
+    if (this.termExplainBgInput) this.termExplainBgInput.value = cfg.termExplainBg || '#dcfce7';
+    if (this.termExplainBgEnabled) this.termExplainBgEnabled.checked = Boolean(cfg.termExplainBgEnabled);
+  }
+
+  applyCustomColorConfig() {
+    const cfg = this.colorConfig || DEFAULT_COLOR_CONFIG;
+    const bodyHeadingOn = Boolean(cfg.enableBodyHeading || cfg.enableCustomBodyHeadingColor);
+    const targets = [
+      document.documentElement.style,
+      this.translatedContent?.style,
+      this.colorStudioLivePreview?.style
+    ].filter(Boolean);
+
+    const setOrRemove = (varName, enabled, val) => {
+      targets.forEach(st => {
+        if (enabled && val) st.setProperty(varName, val);
+        else st.removeProperty(varName);
+      });
+    };
+
+    setOrRemove('--custom-body-color', bodyHeadingOn, cfg.bodyColor);
+    setOrRemove('--custom-heading-color', bodyHeadingOn, cfg.headingColor);
+    setOrRemove('--custom-term-vi-color', cfg.termViColorEnabled, cfg.termViColor);
+    setOrRemove('--custom-term-vi-bg', cfg.termViBgEnabled, cfg.termViBg);
+    setOrRemove('--custom-term-vi-pad', cfg.termViBgEnabled, '1px 5px');
+    setOrRemove('--custom-term-en-color', cfg.termEnColorEnabled, cfg.termEnColor);
+    setOrRemove('--custom-term-en-bg', cfg.termEnBgEnabled, cfg.termEnBg);
+    setOrRemove('--custom-term-en-pad', cfg.termEnBgEnabled, '1px 5px');
+    setOrRemove('--custom-term-explain-color', cfg.termExplainColorEnabled, cfg.termExplainColor);
+    setOrRemove('--custom-term-explain-bg', cfg.termExplainBgEnabled, cfg.termExplainBg);
+    setOrRemove('--custom-term-explain-pad', cfg.termExplainBgEnabled, '1px 5px');
+
+    document.body.classList.toggle('has-custom-body-color', bodyHeadingOn);
+    document.body.classList.toggle('has-custom-term-vi-color', Boolean(cfg.termViColorEnabled || cfg.termViBgEnabled));
+    document.body.classList.toggle('has-custom-term-en-color', Boolean(cfg.termEnColorEnabled || cfg.termEnBgEnabled));
+    document.body.classList.toggle('has-custom-term-explain-color', Boolean(cfg.termExplainColorEnabled || cfg.termExplainBgEnabled));
+  }
+
+  resetCustomColorsToDefault() {
+    this.colorConfig = { ...DEFAULT_COLOR_CONFIG };
+    localStorage.removeItem('layouttrans_color_config_v1');
+    this.syncColorStudioInputs();
+    this.applyCustomColorConfig();
+    this.showToast('Đã khôi phục bảng màu chữ & highlight mặc định theo giao diện!', 'info');
+  }
+
+  // ==================== Quota Tracker & Countdown Timer ====================
+
+  getPacificDateString(date = new Date()) {
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Los_Angeles',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(date);
+    } catch (e) {
+      return date.toISOString().slice(0, 10);
+    }
+  }
+
+  getNextPacificMidnightMs() {
+    const now = new Date();
+    const currentPacificDate = this.getPacificDateString(now);
+    // Search forward in 15-minute increments up to 26 hours to find exact 00:00 America/Los_Angeles
+    let probe = now.getTime();
+    for (let i = 1; i <= 108; i++) {
+      const nextProbe = probe + 15 * 60 * 1000;
+      if (this.getPacificDateString(new Date(nextProbe)) !== currentPacificDate) {
+        // Refine to minute precision
+        let minuteProbe = probe;
+        while (minuteProbe < nextProbe) {
+          minuteProbe += 60 * 1000;
+          if (this.getPacificDateString(new Date(minuteProbe)) !== currentPacificDate) {
+            return minuteProbe;
+          }
+        }
+        return nextProbe;
+      }
+      probe = nextProbe;
+    }
+    return now.getTime() + 6 * 3600 * 1000;
+  }
+
+  resolveQuotaBucketForModel(modelId) {
+    const id = String(modelId || '').trim();
+    const found = MODEL_QUOTA_BUCKETS.find(b => b.models.includes(id));
+    if (found) return found;
+    if (/flash.*lite/i.test(id)) return MODEL_QUOTA_BUCKETS.find(b => b.bucketId === 'flash-lite') || MODEL_QUOTA_BUCKETS[0];
+    if (/2\.0.*flash/i.test(id)) return MODEL_QUOTA_BUCKETS.find(b => b.bucketId === 'flash-2.0') || MODEL_QUOTA_BUCKETS[1];
+    if (/pro/i.test(id)) return MODEL_QUOTA_BUCKETS.find(b => b.bucketId === 'pro') || MODEL_QUOTA_BUCKETS[3];
+    return MODEL_QUOTA_BUCKETS.find(b => b.bucketId === 'flash-main') || MODEL_QUOTA_BUCKETS[0];
+  }
+
+  loadQuotaTrackerState() {
+    const todayPacific = this.getPacificDateString();
+    try {
+      const parsed = JSON.parse(localStorage.getItem('layouttrans_quota_tracker_v1') || 'null');
+      if (parsed && parsed.pacificDate === todayPacific && parsed.buckets) {
+        return parsed;
+      }
+    } catch (e) {}
+    const fresh = { pacificDate: todayPacific, buckets: {} };
+    MODEL_QUOTA_BUCKETS.forEach(b => {
+      fresh.buckets[b.bucketId] = {
+        usedToday: 0,
+        exhaustedAt: null,
+        retryAfterUntil: null,
+        lastLiveStatus: null,
+        lastErrorMsg: ''
+      };
+    });
+    return fresh;
+  }
+
+  saveQuotaTrackerState() {
+    if (!this.quotaState) return;
+    localStorage.setItem('layouttrans_quota_tracker_v1', JSON.stringify(this.quotaState));
+  }
+
+  ensureQuotaDateCurrent() {
+    const todayPacific = this.getPacificDateString();
+    if (!this.quotaState || this.quotaState.pacificDate !== todayPacific) {
+      localStorage.removeItem('layouttrans_quota_tracker_v1');
+      this.quotaState = this.loadQuotaTrackerState();
+      this.saveQuotaTrackerState();
+    }
+  }
+
+  recordModelRequestUsage(modelId) {
+    this.ensureQuotaDateCurrent();
+    const bucket = this.resolveQuotaBucketForModel(modelId);
+    if (!bucket) return;
+    if (!this.quotaState.buckets[bucket.bucketId]) {
+      this.quotaState.buckets[bucket.bucketId] = { usedToday: 0, exhaustedAt: null, retryAfterUntil: null, lastLiveStatus: null, lastErrorMsg: '' };
+    }
+    const entry = this.quotaState.buckets[bucket.bucketId];
+    entry.usedToday = (entry.usedToday || 0) + 1;
+    entry.lastLiveStatus = 'ok';
+    entry.exhaustedAt = null;
+    this.saveQuotaTrackerState();
+    this.updateQuotaHeaderBadge();
+    if (this.quotaModal?.style.display === 'flex') {
+      this.renderQuotaDashboard();
+    }
+  }
+
+  recordModelQuotaExhausted(modelId, errorMsg = '') {
+    this.ensureQuotaDateCurrent();
+    // Check if errorMsg names a specific underlying model (e.g. "model: gemini-3.8-flash")
+    const msgModelMatch = String(errorMsg || '').match(/model:\s*([a-zA-Z0-9._-]+)/i);
+    const effectiveModel = msgModelMatch?.[1] || modelId;
+    const bucket = this.resolveQuotaBucketForModel(effectiveModel);
+    if (!bucket) return;
+    if (!this.quotaState.buckets[bucket.bucketId]) {
+      this.quotaState.buckets[bucket.bucketId] = { usedToday: 0, exhaustedAt: null, retryAfterUntil: null, lastLiveStatus: null, lastErrorMsg: '' };
+    }
+    const entry = this.quotaState.buckets[bucket.bucketId];
+    const isDaily = /per[_ -]?day|free_tier_requests|daily/i.test(errorMsg);
+    if (isDaily) {
+      entry.usedToday = Math.max(entry.usedToday || 0, bucket.rpd);
+      entry.exhaustedAt = Date.now();
+      entry.lastLiveStatus = 'quota_daily';
+    } else {
+      entry.lastLiveStatus = 'quota_rpm';
+    }
+    const retryMatch = String(errorMsg || '').match(/retry in\s+(?:(\d+)h)?(?:(\d+)m)?([\d.]+)s/i);
+    if (retryMatch) {
+      const h = parseInt(retryMatch[1] || '0', 10);
+      const m = parseInt(retryMatch[2] || '0', 10);
+      const s = parseFloat(retryMatch[3] || '0');
+      entry.retryAfterUntil = Date.now() + ((h * 3600 + m * 60 + s) * 1000);
+    }
+    entry.lastErrorMsg = String(errorMsg || '').slice(0, 220);
+    this.saveQuotaTrackerState();
+    this.updateQuotaHeaderBadge();
+    if (this.quotaModal?.style.display === 'flex') {
+      this.renderQuotaDashboard();
+    }
+  }
+
+  updateQuotaHeaderBadge() {
+    if (!this.headerQuotaBadge) return;
+    this.ensureQuotaDateCurrent();
+    const bucket = this.resolveQuotaBucketForModel(this.selectedModel);
+    if (!bucket) return;
+    const rpdLimit = bucket.rpd || bucket.rpdLimit || 20;
+    const entry = this.quotaState?.buckets?.[bucket.bucketId] || { usedToday: 0 };
+    const remaining = Math.max(0, rpdLimit - (entry.usedToday || 0));
+    this.headerQuotaBadge.textContent = `${remaining}/${rpdLimit}`;
+    if (remaining === 0 || entry.lastLiveStatus === 'quota_daily') {
+      this.headerQuotaBadge.style.background = 'rgba(239, 68, 68, 0.2)';
+      this.headerQuotaBadge.style.color = '#ef4444';
+    } else if (remaining <= 4) {
+      this.headerQuotaBadge.style.background = 'rgba(245, 158, 11, 0.2)';
+      this.headerQuotaBadge.style.color = '#f59e0b';
+    } else {
+      this.headerQuotaBadge.style.background = 'rgba(16, 185, 129, 0.16)';
+      this.headerQuotaBadge.style.color = 'var(--success)';
+    }
+    this.updateModelSelectorOptionLabels();
+  }
+
+  updateModelSelectorOptionLabels() {
+    if (!this.modelSelector) return;
+    [...this.modelSelector.options].forEach(opt => {
+      const modelId = opt.value;
+      const bucket = this.resolveQuotaBucketForModel(modelId);
+      if (!bucket) return;
+      if (!opt.dataset.baseText) {
+        opt.dataset.baseText = opt.textContent;
+      }
+      const rpdLimit = bucket.rpd || bucket.rpdLimit || 20;
+      const entry = this.quotaState?.buckets?.[bucket.bucketId] || { usedToday: 0 };
+      const remaining = Math.max(0, rpdLimit - (entry.usedToday || 0));
+      const baseClean = opt.dataset.baseText.replace(/\s*—\s*Còn\s+\d+\/\d+\s*lượt.*$/i, '');
+      opt.textContent = `${baseClean} — Còn ${remaining}/${rpdLimit} lượt`;
+    });
+  }
+
+  formatCountdownMs(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2, '0')}g ${String(m).padStart(2, '0')}p ${String(s).padStart(2, '0')}s`;
+  }
+
+  startQuotaCountdownTimer() {
+    const tick = () => {
+      this.ensureQuotaDateCurrent();
+      const diffMs = Math.max(0, this.getNextPacificMidnightMs() - Date.now());
+      if (this.quotaDailyCountdownText) {
+        this.quotaDailyCountdownText.textContent = `${this.formatCountdownMs(diffMs)} (15:00 VN)`;
+      }
+      this.updateQuotaHeaderBadge();
+    };
+    tick();
+    if (this.quotaCountdownInterval) clearInterval(this.quotaCountdownInterval);
+    this.quotaCountdownInterval = setInterval(tick, 1000);
+  }
+
+  openQuotaModal() {
+    if (!this.quotaModal) return;
+    this.renderQuotaDashboard();
+    this.quotaModal.style.display = 'flex';
+  }
+
+  closeQuotaModal() {
+    if (!this.quotaModal) return;
+    this.quotaModal.style.display = 'none';
+  }
+
+  renderQuotaDashboard() {
+    if (!this.quotaDashboardTableContainer) return;
+    this.ensureQuotaDateCurrent();
+    const activeBucket = this.resolveQuotaBucketForModel(this.selectedModel);
+
+    const cardsHtml = MODEL_QUOTA_BUCKETS.map(bucket => {
+      const rpdLimit = bucket.rpd || bucket.rpdLimit || 20;
+      const rpmLimit = bucket.rpm || bucket.rpmLimit || 10;
+      const noteText = bucket.note || bucket.desc || '';
+      const entry = this.quotaState?.buckets?.[bucket.bucketId] || { usedToday: 0 };
+      const used = Math.min(rpdLimit, entry.usedToday || 0);
+      const remaining = Math.max(0, rpdLimit - used);
+      const pctRemaining = Math.max(0, Math.min(100, Math.round((remaining / rpdLimit) * 100)));
+      const isExhausted = remaining === 0 || entry.lastLiveStatus === 'quota_daily';
+      const isSelected = activeBucket?.bucketId === bucket.bucketId;
+
+      let barColor = '#10b981';
+      if (isExhausted) barColor = '#ef4444';
+      else if (remaining <= 5) barColor = '#f59e0b';
+
+      let statusBadge = `<span style="color:#10b981; font-weight:700;">🟢 Còn ${remaining}/${rpdLimit} lượt hôm nay</span>`;
+      if (isExhausted) {
+        const diffMs = Math.max(0, this.getNextPacificMidnightMs() - Date.now());
+        statusBadge = `<span style="color:#ef4444; font-weight:700;">🔴 Đã hết lượt ngày (0/${rpdLimit}) • Hồi sau ${this.formatCountdownMs(diffMs)}</span>`;
+      } else if (entry.lastLiveStatus === 'quota_rpm') {
+        statusBadge = `<span style="color:#f59e0b; font-weight:700;">🟡 Chạm trần tốc độ phút (${rpmLimit} RPM) • Đợi ~30s</span>`;
+      } else if (entry.lastLiveStatus === 'unavailable') {
+        statusBadge = `<span style="color:var(--text-muted); font-weight:600;">⚪ Không hỗ trợ trên Key này</span>`;
+      }
+
+      return `
+        <div class="quota-bucket-card ${isExhausted ? 'exhausted' : 'available'}" style="${isSelected ? 'border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary);' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong style="font-size:13.5px; color:var(--text-main);">${this.escapeHtml(bucket.label)}</strong>
+              ${isSelected ? '<span class="badge-pill" style="background:rgba(99,102,241,0.16); color:var(--primary); font-size:10.5px;">Đang chọn</span>' : ''}
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+              ${statusBadge}
+              <button type="button" class="btn btn-xs btn-secondary select-quota-model-btn" data-model="${this.escapeHtml(bucket.models[0])}">Chọn dùng</button>
+            </div>
+          </div>
+          <div class="quota-bucket-bar">
+            <div class="quota-bucket-bar-fill" style="width:${pctRemaining}%; background:${barColor};"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--text-muted); flex-wrap:wrap; gap:6px;">
+            <span>Hạn mức Free Tier: <strong>${rpdLimit} lượt/ngày (RPD)</strong> • <strong>${rpmLimit} lượt/phút (RPM)</strong></span>
+            <span>Đã dùng hôm nay: <strong>${used}/${rpdLimit}</strong> • Còn lại: <strong>${remaining} lượt</strong> (~${remaining * this.chunkSize} trang ở mức ${this.chunkSize} trang/lần)</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted);">ℹ️ ${this.escapeHtml(noteText)}</div>
+        </div>
+      `;
+    }).join('');
+
+    this.quotaDashboardTableContainer.innerHTML = cardsHtml;
+    this.quotaDashboardTableContainer.querySelectorAll('.select-quota-model-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const modelId = btn.getAttribute('data-model');
+        if (modelId) {
+          this.applyActiveModelSelection(modelId);
+          this.renderQuotaDashboard();
+          this.showToast(`Đã chuyển sang model: ${this.getModelDisplayName(modelId)}`, 'success');
+        }
+      });
+    });
+  }
+
+  async pingAllModelsInQuotaModal() {
+    const key = (this.apiKeyInput?.value || this.apiKey || '').trim();
+    if (!key) {
+      this.showToast('Vui lòng nhập Gemini API Key trong phần Cài đặt trước!', 'warning');
+      return;
+    }
+    if (this.pingAllModelsQuotaBtn) {
+      this.pingAllModelsQuotaBtn.disabled = true;
+      this.pingAllModelsQuotaBtn.textContent = '⏳ Đang dò trực tiếp với Google...';
+    }
+    try {
+      await Promise.all(MODEL_QUOTA_BUCKETS.map(async (bucket) => {
+        const probeModel = bucket.probeModel || bucket.models[0];
+        const rpdLimit = bucket.rpd || bucket.rpdLimit || 20;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${probeModel}:generateContent?key=${encodeURIComponent(key)}`;
+        const entry = this.quotaState.buckets[bucket.bucketId] || { usedToday: 0 };
+        this.quotaState.buckets[bucket.bucketId] = entry;
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: '1' }] }],
+              generationConfig: { maxOutputTokens: 1, temperature: 0 }
+            })
+          });
+          if (res.ok) {
+            entry.usedToday = (entry.usedToday || 0) + 1;
+            entry.lastLiveStatus = 'ok';
+            entry.exhaustedAt = null;
+            return;
+          }
+          const errData = await res.json().catch(() => ({}));
+          const rawMsg = errData.error?.message || `HTTP ${res.status}`;
+          if (res.status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(rawMsg)) {
+            const isDaily = /per_day|free_tier_requests|RPD/i.test(rawMsg);
+            if (isDaily) {
+              entry.usedToday = rpdLimit;
+              entry.lastLiveStatus = 'quota_daily';
+            } else {
+              entry.lastLiveStatus = 'quota_rpm';
+            }
+            entry.lastErrorMsg = rawMsg.slice(0, 200);
+          } else if (res.status === 404 || /not found|not supported/i.test(rawMsg)) {
+            entry.lastLiveStatus = 'unavailable';
+          }
+        } catch (e) {}
+      }));
+      this.saveQuotaTrackerState();
+      this.updateQuotaHeaderBadge();
+      this.renderQuotaDashboard();
+      this.showToast('✅ Đã cập nhật trạng thái Quota trực tiếp từ Google AI Studio!', 'success');
+    } finally {
+      if (this.pingAllModelsQuotaBtn) {
+        this.pingAllModelsQuotaBtn.disabled = false;
+        this.pingAllModelsQuotaBtn.textContent = '🔄 Dò trực tiếp trạng thái từ Google API';
+      }
+    }
+  }
+
+  resetQuotaTrackerCounters() {
+    localStorage.removeItem('layouttrans_quota_tracker_v1');
+    this.quotaState = this.loadQuotaTrackerState();
+    this.saveQuotaTrackerState();
+    this.updateQuotaHeaderBadge();
+    this.renderQuotaDashboard();
+    this.showToast('Đã đặt lại bộ đếm lượt dùng hôm nay (dành cho khi bạn vừa đổi sang API Key mới)!', 'info');
   }
 
   showToast(message, type = 'info') {

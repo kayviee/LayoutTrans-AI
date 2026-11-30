@@ -1,24 +1,28 @@
 #!/bin/bash
 # ===================================================================
-# LayoutTrans AI — Launcher Script (Siêu nhẹ, không tốn tài nguyên)
+# LayoutTrans AI — Launcher Script (Giữ cố định cổng 3333 để bảo toàn Kệ sách & Cài đặt)
 # ===================================================================
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 cd "$DIR"
 
 PORT=3333
-while lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do
-  PORT=$((PORT + 1))
-done
+
+# Nếu cổng 3333 đang chạy sẵn server này rồi thì chỉ cần mở trình duyệt luôn!
+if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "✅ LayoutTrans AI đang chạy sẵn tại http://localhost:$PORT"
+  open "http://localhost:$PORT"
+  exit 0
+fi
 
 echo "=========================================================="
-echo "🚀 Đang khởi động LayoutTrans AI (Dịch PDF có kiểm định)..."
+echo "🚀 Đang khởi động LayoutTrans AI (Kệ sách & Dịch PDF)..."
 echo "📍 Mở trình duyệt tại: http://localhost:$PORT"
-echo "💡 Nhấn Ctrl + C để dừng khi không dùng nữa."
+echo "💡 Giữ nguyên cổng 3333 để toàn bộ Kệ sách, Cache & Cài đặt luôn được giữ nguyên."
 echo "=========================================================="
 
-# Tự động mở trình duyệt sau 1 giây
-(sleep 1 && open "http://localhost:$PORT") &
+# Tự động mở trình duyệt sau 0.8 giây
+(sleep 0.8 && open "http://localhost:$PORT") &
 
-# Chạy server tĩnh siêu nhẹ bằng Python có sẵn trên macOS (chỉ tốn vài MB RAM)
+# Chạy server tĩnh siêu nhẹ bằng Python có sẵn trên macOS
 python3 -m http.server "$PORT" --bind 127.0.0.1
