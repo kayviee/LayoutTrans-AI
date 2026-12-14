@@ -2211,6 +2211,7 @@ class LayoutTransApp {
 
   reloadChunksForActiveOptions() {
     if (!this.currentFile || this.isTranslating) return;
+    this.activeLibraryDocId = null;
     this.buildChunks();
     this.resetEmptyTranslatedPlaceholder();
     if (this.progressSection) this.progressSection.style.display = 'none';
@@ -2352,22 +2353,61 @@ class LayoutTransApp {
     return restoredPages;
   }
 
-  clearCurrentDocumentCache() {
+  async clearCurrentDocumentCache() {
     const key = this.getDocCacheKey();
     if (!key) return;
     if (!confirm('Xóa bộ nhớ đệm bản dịch của tài liệu này để dịch mới lại từ đầu?')) return;
-    localStorage.removeItem(key);
+
+    const legacyKey = this.getLegacyV2DocCacheKey();
+    const activeDocId = this.activeLibraryDocId;
+    const modeTag = this.translationStyleMode || 'standard';
+    const langTag = this.targetLanguage || 'vi';
+    const curFileName = String(this.currentFile?.name || '').toLowerCase();
+
+    const keysToPurge = new Set([key]);
+    if (legacyKey && langTag === 'vi') keysToPurge.add(legacyKey);
+    if (activeDocId) keysToPurge.add(activeDocId);
+
+    // Find any matching library entries in memory / IndexedDB for the current file + mode + language
+    const matchingBooks = this.libraryBooks.filter(b => (
+      keysToPurge.has(b.docId)
+      || (curFileName
+        && String(b.fileName || '').toLowerCase() === curFileName
+        && (b.styleMode || (modeTag === 'explain' ? 'explain' : 'standard')) === modeTag
+        && (b.targetLanguage || 'vi') === langTag)
+    ));
+    matchingBooks.forEach(b => {
+      if (b?.docId) keysToPurge.add(b.docId);
+    });
+
+    keysToPurge.forEach(k => {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+
+    if (matchingBooks.length > 0) {
+      const purgeIds = new Set(matchingBooks.map(b => b.docId));
+      this.libraryBooks = this.libraryBooks.filter(b => !purgeIds.has(b.docId));
+      for (const docId of purgeIds) {
+        await this.deleteBookFromIndexedDb(docId);
+      }
+      this.renderLibraryBookshelf();
+    }
+
+    this.activeLibraryDocId = null;
+    this.accumulatedGlossary = [];
     if (this.clearCacheBtn) this.clearCacheBtn.style.display = 'none';
+    if (this.progressSection) this.progressSection.style.display = 'none';
     this.translatedContent.innerHTML = `
       <div class="empty-state-placeholder">
         <div class="empty-illustration">📖</div>
-        <h3>Đã xóa bộ nhớ đệm</h3>
-        <p>Bấm <strong>"Bắt đầu dịch"</strong> để dịch mới lại toàn bộ tài liệu.</p>
+        <h3>Đã xóa sạch bộ nhớ đệm</h3>
+        <p>Bấm <strong>"Bắt đầu dịch"</strong> để dịch mới lại toàn bộ tài liệu theo chuẩn bố cục gốc.</p>
       </div>
     `;
-    this.buildChunks();
+    this.buildChunks(false);
+    this.updateProgressUI();
     this.startBtnLabel.textContent = 'Bắt đầu dịch';
-    this.showToast('Đã xóa cache bản dịch của tài liệu hiện tại.', 'info');
+    this.showToast('Đã xóa sạch cache (LocalStorage & Kệ sách) của tài liệu hiện tại.', 'info');
   }
 
   buildChunks(preserveExistingResults = false) {
@@ -2736,10 +2776,18 @@ class LayoutTransApp {
       });
     }
     const overlapY = Math.max(0, Math.min(lMaxY, rMaxY) - Math.max(lMinY, rMinY));
-    const gutterTwoCol = leftChars >= 320
-      && rightChars >= 320
-      && overlapY >= 190
-      && crossingChars <= Math.min(leftChars, rightChars) * 0.55;
+    const gutterTwoCol = (
+      leftChars >= 300
+      && rightChars >= 300
+      && overlapY >= 185
+      && crossingChars <= Math.min(leftChars, rightChars) * 0.55
+    ) || (
+      // Short final 2-column pages (e.g. half-height tail page with zero center crossing)
+      leftChars >= 220
+      && rightChars >= 220
+      && overlapY >= 105
+      && crossingChars <= Math.min(leftChars, rightChars) * 0.22
+    );
 
     const isSlide = pageHeight > 0 && (pageWidth / pageHeight) >= 1.08;
     const splitRatio = substantialLines ? splitLines / substantialLines : 0;
@@ -2749,6 +2797,97 @@ class LayoutTransApp {
       && splitRatio >= 0.16
     ));
 
+    // Detect Hybrid Journal Cover Page (Full-width Title/Abstract on top + 2-Column Body below, e.g. AI Magazine, Nature, Springer, IEEE)
+    let hasHybridCoverTwoCol = false;
+    let hybridSplitY = 0;
+    // Detect Left-Sidebar Front-Matter Page (Narrow left metadata rail + wide main right column, e.g. Frontiers)
+    let hasLeftSidebarFrontMatter = false;
+
+    if (!isSlide && Array.isArray(textItems) && textItems.length > 0) {
+      // 1. Check Left-Sidebar Front-Matter first (e.g. Frontiers narrow left metadata rail x <= 332 + wide main right column x >= 335..920)
+      {
+        let railChars = 0;
+        let mainColChars = 0;
+        let railCrossChars = 0;
+        let railMinY = 1000;
+        let railMaxY = 0;
+        let mainMinY = 1000;
+        let mainMaxY = 0;
+        textItems.forEach(item => {
+          if (item.rotation === 90 || item.rotation === 270) return;
+          const [y0, x0, y1, x1] = item.bbox || [0, 0, 0, 0];
+          if (y1 < 110 || y0 > 925) return;
+          const len = String(item.text || '').replace(/\s+/g, '').length;
+          if (!len) return;
+          if (x1 <= 332 && x0 < 230) {
+            railChars += len;
+            railMinY = Math.min(railMinY, y0);
+            railMaxY = Math.max(railMaxY, y1);
+          } else if (x0 >= 335 && x1 > 580) {
+            mainColChars += len;
+            mainMinY = Math.min(mainMinY, y0);
+            mainMaxY = Math.max(mainMaxY, y1);
+          } else if (x0 < 230 && x1 > 380) {
+            railCrossChars += len;
+          }
+        });
+        const railOverlap = Math.max(0, Math.min(railMaxY, mainMaxY) - Math.max(railMinY, mainMinY));
+        if (railChars >= 180 && mainColChars >= 550 && railOverlap >= 280 && railCrossChars <= railChars * 0.35 && crossingChars > rightChars) {
+          hasLeftSidebarFrontMatter = true;
+        }
+      }
+
+      // 2. Check Hybrid Journal Cover Page (Full-width Title/Abstract in upper band + balanced 2-column body below, even if splitLines already marked isTwoColumn)
+      if (!hasLeftSidebarFrontMatter && crossingChars >= 140) {
+        const candidateSplits = [280, 350, 420, 490, 560, 620, 670, 720];
+        for (const splitY of candidateSplits) {
+          let lowL = 0;
+          let lowR = 0;
+          let lowCross = 0;
+          let topChars = 0;
+          let lowLMin = 1000;
+          let lowLMax = 0;
+          let lowRMin = 1000;
+          let lowRMax = 0;
+          textItems.forEach(item => {
+            if (item.rotation === 90 || item.rotation === 270) return;
+            const [y0, x0, y1, x1] = item.bbox || [0, 0, 0, 0];
+            if (y1 < 68 || y0 > 925) return;
+            const len = String(item.text || '').replace(/\s+/g, '').length;
+            if (!len) return;
+            if (y1 <= splitY + 20) {
+              topChars += len;
+              return;
+            }
+            if (y0 < splitY) return;
+            if (x1 <= 505 && x0 < 450) {
+              lowL += len;
+              lowLMin = Math.min(lowLMin, y0);
+              lowLMax = Math.max(lowLMax, y1);
+            } else if (x0 >= 495 && x1 > 550) {
+              lowR += len;
+              lowRMin = Math.min(lowRMin, y0);
+              lowRMax = Math.max(lowRMax, y1);
+            } else if (x0 < 430 && x1 > 570) {
+              lowCross += len;
+            }
+          });
+          const lowOverlap = Math.max(0, Math.min(lowLMax, lowRMax) - Math.max(lowLMin, lowRMin));
+          if (
+            topChars >= 120
+            && lowL >= 180
+            && lowR >= 180
+            && lowOverlap >= 85
+            && lowCross <= Math.min(lowL, lowR) * 0.22
+          ) {
+            hasHybridCoverTwoCol = true;
+            hybridSplitY = splitY;
+            break;
+          }
+        }
+      }
+    }
+
     return {
       serifCharacters,
       sansCharacters,
@@ -2757,7 +2896,10 @@ class LayoutTransApp {
       crossingChars,
       overlapY,
       isSlide,
-      columnCount: isTwoColumn ? 2 : 1,
+      hasHybridCoverTwoCol,
+      hybridSplitY,
+      hasLeftSidebarFrontMatter,
+      columnCount: (isTwoColumn && !hasLeftSidebarFrontMatter) ? 2 : 1,
       splitLineRatio: isSlide ? 0 : Math.max(splitRatio, gutterTwoCol ? 0.5 : 0)
     };
   }
@@ -3198,17 +3340,35 @@ class LayoutTransApp {
   }
 
   applySourceDocumentProfile() {
+    const firstPageLandscape = Boolean(this.sourcePageProfiles[0]?.isSlide);
     const slidePagesCount = this.sourcePageProfiles.filter(profile => profile.isSlide).length;
     this.isSlideDocument = this.sourcePageProfiles.length > 0
-      && (slidePagesCount / this.sourcePageProfiles.length) >= 0.5;
+      && firstPageLandscape
+      && (slidePagesCount / this.sourcePageProfiles.length) >= 0.55;
     document.body.classList.toggle('is-slide-deck', Boolean(this.isSlideDocument));
 
-    const bodyPages = this.sourcePageProfiles.filter(profile => profile.pageNum >= 2 && profile.characterCount >= 450);
+    // In a portrait academic paper, an isolated landscape page (e.g. rotated wide Table 1 on pages 3–5)
+    // is a full-width landscape table/figure page — NOT a presentation slide!
+    if (!this.isSlideDocument) {
+      this.sourcePageProfiles.forEach(profile => {
+        if (profile.isSlide) {
+          profile.isSlide = false;
+          profile.isLandscapeTablePage = true;
+          profile.columnCount = 1;
+        }
+      });
+    }
+
+    const bodyPages = this.sourcePageProfiles.filter(profile => (
+      profile.pageNum >= 2
+      && !profile.isLandscapeTablePage
+      && profile.characterCount >= 450
+    ));
     const detectedTwoColCount = bodyPages.filter(profile => profile.columnCount === 2).length;
     const isMajorityTwoCol = !this.isSlideDocument && bodyPages.length >= 2 && (detectedTwoColCount / bodyPages.length) >= 0.45;
     if (isMajorityTwoCol) {
       this.sourcePageProfiles.forEach(profile => {
-        if (profile.pageNum >= 2 && profile.columnCount !== 2) {
+        if (profile.pageNum >= 2 && !profile.isLandscapeTablePage && profile.columnCount !== 2) {
           const looksPureOneCol = (profile.crossingChars || 0) > (profile.leftChars || 0) + (profile.rightChars || 0);
           const hasDualMass = (profile.leftChars || 0) >= 240 && (profile.rightChars || 0) >= 240;
           if (!looksPureOneCol && (hasDualMass || profile.characterCount >= 700)) {
@@ -3966,7 +4126,8 @@ class LayoutTransApp {
       };
 
       const hasPreviousPasses = pageResultMap.size > 0;
-      const requestMode = hasPreviousPasses ? 'text' : 'pdf';
+      const canSendPdfVisual = Boolean(this.currentFile);
+      const requestMode = canSendPdfVisual ? 'pdf' : 'text';
       const requestChunk = hasPreviousPasses
         ? { startPage: Math.min(...pageNumbers), endPage: Math.max(...pageNumbers) }
         : chunk;
@@ -3996,8 +4157,8 @@ class LayoutTransApp {
         if (retryableResults.length > 0) {
           const retryPages = retryableResults.map(pageResult => pageResult.pageNum);
           const retryLabel = retryPages.join(', ');
-          this.progressText.textContent = `Các trang ${retryLabel} chưa đạt QA. Đang retry chung bằng text layer...`;
-          contentEl.innerHTML = `<div class="streaming-placeholder">Đang sửa riêng ${retryPages.length} trang lỗi trong một request...</div>`;
+          this.progressText.textContent = `Các trang ${retryLabel} chưa đạt QA. Đang sửa lại kèm trang PDF gốc...`;
+          contentEl.innerHTML = `<div class="streaming-placeholder">Đang sửa riêng ${retryPages.length} trang kèm đối chiếu bố cục PDF gốc...</div>`;
           const qaFeedback = retryableResults.map(pageResult => ({
             pageNum: pageResult.pageNum,
             code: pageResult.qa.code,
@@ -4005,7 +4166,7 @@ class LayoutTransApp {
           }));
           result = await this.requestGeminiTranslationWithAutoRetry(
             { startPage: Math.min(...retryPages), endPage: Math.max(...retryPages) },
-            'text',
+            canSendPdfVisual ? 'pdf' : 'text',
             this.getPagesSourceText(retryPages),
             renderLiveHtml,
             retryPages,
@@ -4298,12 +4459,25 @@ class LayoutTransApp {
     return { sanitizedHtml, pageResults };
   }
 
+  isMajorityTwoColumnDoc() {
+    if (this.isSlideDocument || !Array.isArray(this.sourcePageProfiles) || this.sourcePageProfiles.length === 0) {
+      return false;
+    }
+    const bodyProfiles = this.sourcePageProfiles.filter(p => p.pageNum > 1 && !p.isSlide);
+    if (bodyProfiles.length === 0) {
+      return Boolean(this.sourcePageProfiles[0]?.columnCount === 2 || this.sourcePageProfiles[0]?.hasHybridCoverTwoCol);
+    }
+    const twoColBodyCount = bodyProfiles.filter(p => p.columnCount === 2).length;
+    return twoColBodyCount >= Math.ceil(bodyProfiles.length * 0.5);
+  }
+
   renderBatchPageSections(pageResults) {
     return pageResults
       .map(pageResult => {
         const profile = this.getSourcePageProfile(pageResult.pageNum);
         const isSlide = Boolean(profile?.isSlide || this.isSlideDocument);
-        const layoutClass = `${profile?.columnCount === 2 ? 'source-layout-two-column' : 'source-layout-single-column'}${isSlide ? ' slide-page' : ''}`;
+        const isTwoColLayout = Boolean(profile?.columnCount === 2 || profile?.hasHybridCoverTwoCol);
+        const layoutClass = `${isTwoColLayout ? 'source-layout-two-column' : 'source-layout-single-column'}${isSlide ? ' slide-page' : ''}`;
         const refFormatted = this.formatReferencesForSafeColumns(pageResult.html);
         const pageHtml = this.normalizeAcademicPageHtml(refFormatted, pageResult.pageNum);
         const pageLabel = isSlide ? `📊 Slide ${pageResult.pageNum}` : `📄 Trang nguồn ${pageResult.pageNum}`;
@@ -4318,6 +4492,30 @@ class LayoutTransApp {
     const template = document.createElement('template');
     template.innerHTML = html;
     const root = template.content;
+
+    // 0. Unwrap bare classless outer wrapper <div> or nested duplicate <section class="source-page"> so structural elements sit directly under root
+    let unwrapGuard = 0;
+    while (root.children.length === 1 && unwrapGuard < 4) {
+      const onlyChild = root.firstElementChild;
+      const cls = (onlyChild.getAttribute('class') || '').trim();
+      if (
+        (onlyChild.tagName === 'DIV' && !cls)
+        || (onlyChild.tagName === 'SECTION' && onlyChild.classList.contains('source-page'))
+      ) {
+        onlyChild.replaceWith(...onlyChild.childNodes);
+        unwrapGuard += 1;
+      } else {
+        break;
+      }
+    }
+    // Also unwrap any bare classless top-level <div> that wraps multiple paragraphs/headings
+    [...root.children].forEach(child => {
+      if (child.tagName === 'DIV' && !(child.getAttribute('class') || '').trim()) {
+        if (child.querySelector('p, h1, h2, h3, figure, table, ul, ol')) {
+          child.replaceWith(...child.childNodes);
+        }
+      }
+    });
 
     // 1. Hoist full-width top cover elements (h1, authors-block, paper-cover-institution, paper-journal-meta, meta-header-row, doc-kicker, sidebar-abstract-grid, front-matter-grid) out of .layout-2col
     [...root.querySelectorAll('.layout-2col, .book-columns-2')].forEach(grid => {
@@ -4451,38 +4649,49 @@ class LayoutTransApp {
       });
     }
 
-    // 6b. Enforce consistent 2-column body flow across body pages of a 2-column academic document
+    // 6b. Enforce consistent 2-column body flow across body pages AND hybrid Page 1 cover+2-column journal pages
     const sourceProfile = this.getSourcePageProfile(pageNum);
-    if (pageNum > 1 && sourceProfile?.columnCount === 2 && !root.querySelector('.references-section, .front-matter-grid, .sidebar-abstract-grid')) {
-      const hasMultiCol = Boolean(root.querySelector('.multi-column-flow.cols-2, .multi-column-flow.cols-3, .layout-2col, .book-columns-2'));
-      const markWideMediaSpanAll = (containerEl) => {
-        [...containerEl.querySelectorAll('figure.paper-figure, figure.figure-wrapper')].forEach(fig => {
-          if (fig.querySelector('.translated-diagram')) {
-            fig.classList.add('span-all');
-            return;
-          }
-          try {
-            const b = JSON.parse(fig.getAttribute('data-bbox') || 'null');
-            if (Array.isArray(b) && (b[3] - b[1]) >= 520) fig.classList.add('span-all');
-          } catch (e) {}
-        });
-        [...containerEl.querySelectorAll('.table-scroll')].forEach(wrap => {
-          if (wrap.closest('figure')) return;
-          const tbl = wrap.querySelector('table');
-          if (!tbl) return;
-          const colCount = tbl.querySelectorAll('thead th, tr:first-child th, tr:first-child td').length;
-          const textLen = (tbl.textContent || '').replace(/\s+/g, ' ').trim().length;
-          if (colCount >= 4 || (colCount >= 3 && textLen >= 340)) {
-            wrap.classList.add('span-all');
-          }
-        });
-      };
+    const isSlidePage = Boolean(sourceProfile?.isSlide || this.isSlideDocument);
+    const markWideMediaSpanAll = (containerEl) => {
+      [...containerEl.querySelectorAll('figure.paper-figure, figure.figure-wrapper')].forEach(fig => {
+        if (fig.querySelector('.translated-diagram')) {
+          fig.classList.add('span-all');
+          return;
+        }
+        try {
+          const b = JSON.parse(fig.getAttribute('data-bbox') || 'null');
+          if (Array.isArray(b) && (b[3] - b[1]) >= 520) fig.classList.add('span-all');
+        } catch (e) {}
+      });
+      [...containerEl.querySelectorAll('.table-scroll')].forEach(wrap => {
+        if (wrap.closest('figure')) return;
+        const tbl = wrap.querySelector('table');
+        if (!tbl) return;
+        const colCount = tbl.querySelectorAll('thead th, tr:first-child th, tr:first-child td').length;
+        const textLen = (tbl.textContent || '').replace(/\s+/g, ' ').trim().length;
+        if (colCount >= 4 || (colCount >= 3 && textLen >= 340)) {
+          wrap.classList.add('span-all');
+        }
+      });
+    };
 
+    const shouldEnforceBodyTwoCol = !isSlidePage && pageNum > 1 && (
+      sourceProfile ? sourceProfile.columnCount === 2 : this.isMajorityTwoColumnDoc()
+    );
+
+    if (shouldEnforceBodyTwoCol && !root.querySelector('.front-matter-grid, .sidebar-abstract-grid')) {
+      const hasMultiCol = Boolean(root.querySelector('.multi-column-flow.cols-2, .multi-column-flow.cols-3, .layout-2col, .book-columns-2'));
+      const excludedTags = '.source-page-toolbar, .page-footnotes, .page-footer-bar, .references-section';
       if (!hasMultiCol) {
-        const excludedTags = '.source-page-toolbar, .page-footnotes, .page-footer-bar, .references-section';
-        const bodyNodes = [...root.children].filter(el => !el.matches(excludedTags));
+        // Collect contiguous body prose nodes before any .references-section / .page-footnotes / .page-footer-bar
+        const bodyNodes = [];
+        for (const el of [...root.children]) {
+          if (el.matches('.source-page-toolbar')) continue;
+          if (el.matches('.references-section, .page-footnotes, .page-footer-bar')) break;
+          bodyNodes.push(el);
+        }
         const bodyTextLen = bodyNodes.reduce((sum, el) => sum + ((el.textContent || '').trim().length), 0);
-        if (bodyNodes.length >= 2 && bodyTextLen >= 220) {
+        if (bodyNodes.length >= 1 && bodyTextLen >= 160) {
           const flowDiv = document.createElement('div');
           flowDiv.className = 'multi-column-flow cols-2';
           root.insertBefore(flowDiv, bodyNodes[0]);
@@ -4492,7 +4701,59 @@ class LayoutTransApp {
       } else {
         const existingFlow = root.querySelector('.multi-column-flow.cols-2');
         if (existingFlow) {
+          // Absorb any stray prose paragraphs/headings left outside .multi-column-flow.cols-2
+          const strayAfter = [];
+          let sib = existingFlow.nextElementSibling;
+          while (sib) {
+            const nextSib = sib.nextElementSibling;
+            if (sib.matches(excludedTags)) break;
+            strayAfter.push(sib);
+            sib = nextSib;
+          }
+          strayAfter.forEach(el => existingFlow.appendChild(el));
           markWideMediaSpanAll(existingFlow);
+        }
+      }
+    } else if (
+      !isSlidePage
+      && pageNum === 1
+      && !sourceProfile?.hasLeftSidebarFrontMatter
+      && !root.querySelector('.front-matter-grid')
+      && (
+        sourceProfile?.hasHybridCoverTwoCol
+        || sourceProfile?.columnCount === 2
+        || (!sourceProfile && root.querySelector('.sidebar-abstract-grid, .abstract-box'))
+      )
+    ) {
+      // Hybrid Page 1: Full-width Title / Authors / Abstract at top, 2-column body prose below!
+      const coverSelector = '.source-page-toolbar, .meta-header-row, .doc-kicker, .paper-journal-meta, .paper-cover-institution, h1, .authors-block, .abstract-box, .sidebar-abstract-grid, .front-matter-grid, .keywords-bar';
+      const footerSelector = '.page-footnotes, .page-footer-bar, .references-section';
+      const children = [...root.children];
+      let lastCoverIdx = -1;
+      children.forEach((el, idx) => {
+        if (el.matches(coverSelector)) lastCoverIdx = idx;
+      });
+      if (lastCoverIdx >= 0) {
+        const lowerBodyNodes = [];
+        for (let i = lastCoverIdx + 1; i < children.length; i++) {
+          const el = children[i];
+          if (el.matches(footerSelector)) break;
+          lowerBodyNodes.push(el);
+        }
+        const alreadyHasMultiCol = lowerBodyNodes.some(el => (
+          el.matches('.multi-column-flow.cols-2, .multi-column-flow.cols-3, .layout-2col, .book-columns-2')
+          || Boolean(el.querySelector('.multi-column-flow.cols-2, .layout-2col'))
+        ));
+        const lowerTextLen = lowerBodyNodes.reduce((sum, el) => sum + ((el.textContent || '').trim().length), 0);
+        if (!alreadyHasMultiCol && lowerBodyNodes.length >= 1 && lowerTextLen >= 220) {
+          const flowDiv = document.createElement('div');
+          flowDiv.className = 'multi-column-flow cols-2';
+          root.insertBefore(flowDiv, lowerBodyNodes[0]);
+          lowerBodyNodes.forEach(el => flowDiv.appendChild(el));
+          markWideMediaSpanAll(flowDiv);
+        } else if (alreadyHasMultiCol) {
+          const existingFlow = root.querySelector('.multi-column-flow.cols-2');
+          if (existingFlow) markWideMediaSpanAll(existingFlow);
         }
       }
     }
@@ -6170,7 +6431,13 @@ class LayoutTransApp {
         if (profile?.isSlide || this.isSlideDocument) {
           return `- Slide ${pageNum}: bố cục Slide bài giảng khổ ngang (~${profile?.wordCount || 0} từ nguồn; giữ tiêu đề Slide rõ ràng, phân cấp gạch đầu dòng súc tích, nếu Slide chia chữ bên trái + biểu đồ/hình bên phải thì dùng <div class="layout-2col">)`;
         }
-        return `- Trang ${pageNum}: ${profile?.columnCount === 2 ? 'bố cục hai cột (phải bảo toàn cấu trúc 2 cột như PDF gốc!)' : 'bố cục một cột / toàn chiều rộng'} (~${profile?.wordCount || 0} từ nguồn)`;
+        if (profile?.hasHybridCoverTwoCol) {
+          return `- Trang ${pageNum}: BỐ CỤC TRANG BÌA TẠP CHÍ KẾT HỢP (~${profile?.wordCount || 0} từ nguồn) — Phần đầu trang là khối Tiêu đề / Tác giả / Tóm tắt (dùng meta-header-row, doc-kicker, h1, sidebar-abstract-grid hoặc abstract-box khớp ảnh PDF), VÀ PHẦN THÂN BÀI BÊN DƯỚI BẮT BUỘC bọc trong <div class="multi-column-flow cols-2">...</div> để giữ đúng 2 cột như PDF gốc!`;
+        }
+        if (profile?.hasLeftSidebarFrontMatter) {
+          return `- Trang ${pageNum}: BỐ CỤC CỘT METADATA BÊN TRÁI + NỘI DUNG CHÍNH BÊN PHẢI (~${profile?.wordCount || 0} từ nguồn) — BẮT BUỘC dùng <div class="front-matter-grid"><div class="sidebar-col">[metadata cột trái]</div><div class="main-col">[tiêu đề h1, tác giả, đơn vị, tóm tắt/mở đầu, keywords-bar]</div></div>!`;
+        }
+        return `- Trang ${pageNum}: ${profile?.columnCount === 2 ? 'BỐ CỤC HAI CỘT TẠP CHÍ (BẮT BUỘC bọc thân bài trong <div class="multi-column-flow cols-2">...</div> như PDF gốc!)' : 'bố cục một cột / toàn chiều rộng'} (~${profile?.wordCount || 0} từ nguồn)`;
       })
       .join('\n');
 
@@ -6276,7 +6543,7 @@ Trả về mã HTML trực tiếp, không bọc trong Markdown code fence (\`\`\
     const guidanceByCode = {
       NOT_VIETNAMESE: 'Bản trước còn nguyên tiếng Anh hoặc thiếu dấu tiếng Việt. PHẢI dịch 100% toàn bộ các câu, đoạn văn, tiêu đề và chú thích sang tiếng Việt.',
       PARTIAL_UNTRANSLATED_ENGLISH: 'Bản trước chỉ dịch một phần và để nguyên nhiều đoạn văn tiếng Anh chưa dịch. PHẢI dịch 100% mọi đoạn văn (cả cột trái lẫn cột phải, đầu trang đến cuối trang) sang tiếng Việt, tuyệt đối không để sót đoạn tiếng Anh nào.',
-      TWO_COLUMN_STRUCTURE_MISSING: 'Trang nguồn được nhận diện là hai cột. Bọc phần thân bài bằng đúng một div.layout-2col có đúng hai div con, mỗi cột chứa phần nội dung đã dịch tương ứng.',
+      TWO_COLUMN_STRUCTURE_MISSING: 'Trang nguồn có cấu trúc 2 cột tạp chí. PHẢI bọc phần thân bài 2 cột chảy liên tục trong <div class="multi-column-flow cols-2">...</div> (nếu là Trang 1 có cột thông tin hẹp bên trái + cột tiêu đề/nội dung bên phải thì dùng <div class="front-matter-grid"><div class="sidebar-col">...</div><div class="main-col">...</div></div>; nếu Trang 1 có tiêu đề/tóm tắt ở trên + thân bài 2 cột ở dưới thì phần thân bài bên dưới PHẢI bọc trong <div class="multi-column-flow cols-2">...</div>).',
       LOW_COVERAGE: 'Bản trước bị thiếu hoặc cắt bớt nội dung. Dịch đầy đủ mọi đoạn theo đúng thứ tự từ đầu đến cuối trang, không tóm tắt và không bỏ phần.',
       TOKEN_LOSS: 'Bản trước làm mất số liệu hoặc trích dẫn. Giữ lại đầy đủ các năm, con số, DOI, URL, ký hiệu và số tham chiếu nguồn.',
       FIGURE_BBOX_MISSING: 'Hình thiếu vùng định vị. Giữ hình gốc bằng paper-figure và cung cấp data-bbox="[ymin,xmin,ymax,xmax]" hợp lệ theo thang 0–1000.',
@@ -6298,12 +6565,23 @@ Trả về mã HTML trực tiếp, không bọc trong Markdown code fence (\`\`\
     const pageList = pageNumbers.join(', ');
     const langCfg = this.getTargetLangConfig();
     if (mode === 'pdf') {
-      const subPdfBase64 = await this.extractPdfChunkBase64(chunk.startPage, chunk.endPage);
-      parts.push({ inlineData: { mimeType: 'application/pdf', data: subPdfBase64 } });
-      parts.push({
-        text: `Dịch đầy đủ 100% các trang nguồn ${pageList} sang ${langCfg.name} (${langCfg.nativeName}) theo đúng cấu trúc <section class="source-page" data-source-page="N">.
-Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang để bạn đối chiếu không bỏ sót bất kỳ đoạn văn, cột văn bản hay chú thích nào, đồng thời hãy nhìn trực tiếp trang PDF đính kèm để lấy tọa độ data-bbox cho các Hình/Biểu đồ:\n\n--- VĂN BẢN NGUỒN ĐỐI CHIẾU ĐỘ PHỦ ---\n${sourceText}`
-      });
+      let subPdfBase64 = null;
+      try {
+        subPdfBase64 = await this.extractPdfChunkBase64(pageNumbers);
+      } catch (pdfExtractErr) {
+        console.warn('Không trích xuất được trang PDF con, chuyển sang text fallback:', pdfExtractErr);
+      }
+      if (subPdfBase64) {
+        parts.push({ inlineData: { mimeType: 'application/pdf', data: subPdfBase64 } });
+        parts.push({
+          text: `Dịch đầy đủ 100% các trang nguồn ${pageList} sang ${langCfg.name} (${langCfg.nativeName}) theo đúng cấu trúc <section class="source-page" data-source-page="N"> và GIỮ ĐÚNG BỐ CỤC THỊ GIÁC (2 cột, bảng, hình, trang mở đầu tạp chí) của từng trang PDF đính kèm.
+Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang để bạn đối chiếu không bỏ sót bất kỳ đoạn văn, cột văn bản hay chú thích nào, đồng thời hãy nhìn trực tiếp trang PDF đính kèm để tái tạo bố cục cột và lấy tọa độ data-bbox cho các Hình/Biểu đồ:\n\n--- VĂN BẢN NGUỒN ĐỐI CHIẾU ĐỘ PHỦ ---\n${sourceText}`
+        });
+      } else {
+        parts.push({
+          text: `Dịch đầy đủ 100% lớp văn bản đã trích xuất của các trang ${pageList} sang ${langCfg.name} (${langCfg.nativeName}). Các marker [[SOURCE_PAGE_N]] là ranh giới bắt buộc; không tóm tắt, không để sót câu nào và không trộn trang.\n\n--- NGUỒN ---\n${sourceText}`
+        });
+      }
     } else {
       parts.push({
         text: `Dịch đầy đủ 100% lớp văn bản đã trích xuất của các trang ${pageList} sang ${langCfg.name} (${langCfg.nativeName}). Các marker [[SOURCE_PAGE_N]] là ranh giới bắt buộc; không tóm tắt, không để sót câu nào và không trộn trang.\n\n--- NGUỒN ---\n${sourceText}`
@@ -6826,7 +7104,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const isReferencePage = /^(?:\s*)(?:references|bibliography)\s*$/im.test(sourceText)
       || /\b(?:references|bibliography)\b(?:\s+\[\d+\]|\s+\d+\.|\s+[A-Z][a-z]+,\s+[A-Z]\.)/i.test(sourceText)
       || Boolean(structureTemplate.content.querySelector('.references-section, ol.references-list'));
-    if (pageProfile?.columnCount === 2 && sourceLength >= 700 && !isReferencePage) {
+    if (!isReferencePage && sourceLength >= 700 && (pageProfile?.columnCount === 2 || pageProfile?.hasHybridCoverTwoCol || pageProfile?.hasLeftSidebarFrontMatter)) {
       const columnGrid = structureTemplate.content.querySelector('.layout-2col');
       const multiColFlow = structureTemplate.content.querySelector('.multi-column-flow.cols-2, .multi-column-flow.cols-3');
       const sidebarGrid = structureTemplate.content.querySelector('.sidebar-abstract-grid');
@@ -6835,10 +7113,19 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         ? [...columnGrid.children].filter(element => element.tagName === 'DIV')
         : [];
       const hasValidGrid = directColumns.length === 2 && !directColumns.some(column => (column.textContent || '').trim().length < 80);
-      const hasValidMultiCol = Boolean(multiColFlow && (multiColFlow.textContent || '').trim().length >= 200);
-      const hasValidSidebar = Boolean(sidebarGrid && (sidebarGrid.textContent || '').trim().length >= 200);
+      const hasValidMultiCol = Boolean(multiColFlow && (multiColFlow.textContent || '').trim().length >= 180);
+      const hasValidSidebar = Boolean(sidebarGrid && (sidebarGrid.textContent || '').trim().length >= 180);
       const hasValidFrontMatter = Boolean(frontMatterGrid && (frontMatterGrid.textContent || '').trim().length >= 200);
-      if (!hasValidGrid && !hasValidMultiCol && !hasValidSidebar && !hasValidFrontMatter) {
+
+      if (pageProfile?.hasLeftSidebarFrontMatter) {
+        if (!hasValidFrontMatter && !hasValidGrid) {
+          return { passed: false, code: 'TWO_COLUMN_STRUCTURE_MISSING', message: 'chưa giữ bố cục cột metadata trái + cột chính bên phải (front-matter-grid)', lengthRatio };
+        }
+      } else if (pageProfile?.hasHybridCoverTwoCol) {
+        if (!hasValidMultiCol && !hasValidGrid) {
+          return { passed: false, code: 'TWO_COLUMN_STRUCTURE_MISSING', message: 'phần thân bài bên dưới Trang 1 chưa chia hai cột (multi-column-flow cols-2)', lengthRatio };
+        }
+      } else if (!hasValidGrid && !hasValidMultiCol && !hasValidSidebar && !hasValidFrontMatter) {
         return { passed: false, code: 'TWO_COLUMN_STRUCTURE_MISSING', message: 'chưa giữ đúng hai cột nội dung', lengthRatio };
       }
     }
@@ -6933,7 +7220,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     };
   }
 
-  async extractPdfChunkBase64(startPage, endPage) {
+  async extractPdfChunkBase64(pageNumbersOrStart, endPage) {
     const pdfLibInstance = window.PDFLib || (typeof PDFLib !== 'undefined' ? PDFLib : null);
     if (!pdfLibInstance) {
       throw new Error('Thư viện xử lý PDF (PDFLib) chưa nạp xong. Vui lòng tải lại trang (F5).');
@@ -6941,21 +7228,31 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
 
     // Use cached master document if available, or load once
     if (!this.pdfLibMasterDoc) {
-      const freshArrayBuffer = await this.currentFile.arrayBuffer();
-      this.pdfLibMasterDoc = await pdfLibInstance.PDFDocument.load(freshArrayBuffer);
+      const bufferSource = this.currentPdfBuffer || (this.currentFile?.arrayBuffer ? await this.currentFile.arrayBuffer() : null);
+      if (!bufferSource) {
+        throw new Error('Không tìm thấy dữ liệu nhị phân PDF gốc.');
+      }
+      this.pdfLibMasterDoc = await pdfLibInstance.PDFDocument.load(bufferSource);
     }
 
     const subDoc = await pdfLibInstance.PDFDocument.create();
     const pageCount = this.pdfLibMasterDoc.getPageCount();
-    const pageIndices = [];
-    for (let p = startPage; p <= endPage; p++) {
-      if (p <= pageCount) {
-        pageIndices.push(p - 1);
-      }
-    }
+    const requestedPages = Array.isArray(pageNumbersOrStart)
+      ? pageNumbersOrStart
+      : (() => {
+          const list = [];
+          const hi = Number.isFinite(endPage) ? endPage : pageNumbersOrStart;
+          for (let p = pageNumbersOrStart; p <= hi; p++) list.push(p);
+          return list;
+        })();
+
+    const pageIndices = requestedPages
+      .map(p => Number(p))
+      .filter(p => Number.isInteger(p) && p >= 1 && p <= pageCount)
+      .map(p => p - 1);
 
     if (pageIndices.length === 0) {
-      throw new Error(`Không tìm thấy trang từ ${startPage} đến ${endPage}`);
+      throw new Error(`Không tìm thấy trang hợp lệ (${requestedPages.join(', ')})`);
     }
 
     const copiedPages = await subDoc.copyPages(this.pdfLibMasterDoc, pageIndices);
@@ -9114,7 +9411,10 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     .sidebar-abstract-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr); gap: 1.25rem; align-items: start; margin: 0.85rem 0 1.4rem; }
     .authors-sidebar { font-size: ${Math.max(11, Math.round(exportFontSize * 0.82))}px; line-height: 1.48; color: var(--rs-muted); }
     .sidebar-abstract-grid .abstract-box { margin: 0; border-top: none; border-bottom: none; border-left: 3px solid var(--rs-accent); }
-    .multi-column-flow.cols-2 { column-count: 2; column-gap: 1.65rem; column-fill: balance; margin: 0.85rem 0; }
+    .multi-column-flow.cols-2 { column-count: 2; column-gap: 1.35rem; column-fill: balance; margin: 0.75rem 0; }
+    .multi-column-flow.cols-2 p, .multi-column-flow.cols-2 li { font-size: ${Math.max(12, Math.round(exportFontSize * 0.92))}px; line-height: 1.54; margin-bottom: 0.65rem; text-align: justify; hyphens: auto; }
+    .multi-column-flow.cols-2 h2 { font-size: ${Math.max(15, Math.round(this.h2Size * 0.82))}px; line-height: 1.28; margin: 0.9rem 0 0.42rem; padding-bottom: 0.2rem; border-bottom: 1px solid var(--rs-border); break-after: avoid; page-break-after: avoid; }
+    .multi-column-flow.cols-2 h3 { font-size: ${Math.max(13, Math.round(this.h3Size * 0.84))}px; line-height: 1.3; margin: 0.7rem 0 0.32rem; break-after: avoid; page-break-after: avoid; }
     .multi-column-flow.cols-3 { column-count: 3; column-gap: 1.4rem; column-fill: balance; margin: 0.85rem 0; }
     .multi-column-flow.col-rule { column-rule: 1px solid var(--rs-border); }
     .multi-column-flow .span-all { column-span: all; }
