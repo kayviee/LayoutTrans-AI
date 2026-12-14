@@ -27,7 +27,7 @@
   <!-- Docx.js for exporting to Word -->
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=3.4.0">
+  <link rel="stylesheet" href="style.css?v=3.5.0">
 </head>
 <body class="is-library-view no-doc-loaded">
   <!-- Floating Exit Clean Mode Pill (Bottom-Right when Clean Reading Mode is active) -->
@@ -260,7 +260,7 @@
     <div class="dropzone-container" id="dropzoneContainer">
       <div class="home-library-layout">
         <div class="dropzone-card clean-upload-bar" id="dropzoneCard">
-          <input type="file" id="pdfFileInput" accept="application/pdf" hidden>
+          <input type="file" id="pdfFileInput" accept="application/pdf,.pdf,.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
           <input type="file" id="htmlFileInput" accept=".html,.htm,text/html" hidden>
           <div class="dropzone-main-row">
             <div class="upload-illustration">
@@ -272,12 +272,12 @@
                 <line x1="15" y1="15" x2="12" y2="12"/>
               </svg>
             </div>
-            <h2>Kéo thả file PDF vào đây</h2>
+            <h2>Kéo thả file PDF hoặc Slide (.ppt, .pptx) vào đây</h2>
           </div>
           <div class="dropzone-actions-row">
             <button class="btn btn-primary" id="selectFileBtn">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span>Chọn file PDF</span>
+              <span>Chọn PDF / Slide</span>
             </button>
             <button type="button" class="btn btn-secondary" id="selectHtmlFileBtn">
               <span>Mở file HTML đã dịch</span>
@@ -1067,6 +1067,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Application Logic -->
-  <script src="app.js?v=3.4.0"></script>
+  <script src="app.js?v=3.5.0"></script>
 </body>
 </html>

@@ -809,14 +809,7 @@ class LayoutTransApp {
     this.dropzoneCard.addEventListener('drop', (e) => {
       const files = e.dataTransfer.files;
       if (files.length > 0) {
-        const f = files[0];
-        if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
-          this.loadPdfFile(f);
-        } else if (f.type === 'text/html' || /\.html?$/i.test(f.name)) {
-          this.loadTranslatedHtmlFile(f);
-        } else {
-          this.showToast('Vui lòng chọn file PDF hoặc file HTML đã dịch!', 'error');
-        }
+        this.loadDocumentFile(files[0]);
       }
     });
 
@@ -1418,7 +1411,64 @@ class LayoutTransApp {
 
   handleFileSelect(e) {
     if (e.target.files && e.target.files[0]) {
-      this.loadPdfFile(e.target.files[0]);
+      this.loadDocumentFile(e.target.files[0]);
+    }
+  }
+
+  async loadDocumentFile(file) {
+    if (!file) return;
+    const name = String(file.name || '');
+    if (file.type === 'text/html' || /\.html?$/i.test(name)) {
+      await this.loadTranslatedHtmlFile(file);
+      return;
+    }
+    if (/\.pptx?$/i.test(name) || /powerpoint|presentationml/i.test(file.type || '')) {
+      const converted = await this.convertOfficeSlideToPdfFile(file);
+      if (converted) {
+        await this.loadPdfFile(converted);
+      }
+      return;
+    }
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(name)) {
+      await this.loadPdfFile(file);
+      return;
+    }
+    this.showToast('Vui lòng chọn file PDF, Slide (.ppt, .pptx) hoặc file HTML đã dịch!', 'error');
+  }
+
+  async convertOfficeSlideToPdfFile(file) {
+    try {
+      this.showToast(`📊 Đang chuẩn hóa Slide "${file.name}" sang PDF giữ nguyên hình & công thức...`, 'info');
+      const rawBuf = await file.arrayBuffer();
+      const res = await fetch('/api/convert-office', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(file.name)
+        },
+        body: rawBuf
+      });
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.error) detail = errJson.error;
+        } catch (e) {}
+        throw new Error(detail);
+      }
+      const pdfBlob = await res.blob();
+      if (!pdfBlob || pdfBlob.size < 512) {
+        throw new Error('Dữ liệu PDF chuyển đổi từ Slide bị rỗng.');
+      }
+      this.showToast('✅ Đã chuẩn hóa Slide sang PDF sắc nét! Sẵn sàng dịch.', 'success');
+      return new File([pdfBlob], file.name, {
+        type: 'application/pdf',
+        lastModified: file.lastModified || Date.now()
+      });
+    } catch (err) {
+      console.error('Lỗi chuyển đổi Slide PPT/PPTX:', err);
+      this.showToast(`Không chuyển được Slide trực tiếp (${err.message}). Hãy chạy KVexis qua start.sh (cổng 3333) hoặc xuất Slide ra PDF trước.`, 'error');
+      return null;
     }
   }
 
@@ -2558,7 +2608,7 @@ class LayoutTransApp {
         const w = x1 - x0;
         const h = y1 - y0;
         if (w < minW || h < minH) return;
-        if (w > 915 && h > 905) return; // ignore full-page backgrounds / borders
+        if (w > 880 && h > 880) return; // ignore full-page / full-slide template backgrounds & borders
         if ((y1 < 64 && h < 70) || (y0 > 936 && h < 70)) return; // ignore running banner headers/footers
         const dup = arr.some(b => (
           Math.abs(b[0] - y0) <= 6 && Math.abs(b[1] - x0) <= 6
@@ -2593,7 +2643,7 @@ class LayoutTransApp {
           || fn === OPS.paintInlineImageXObject
           || fn === OPS.paintImageMaskXObject
         ) {
-          pushUniqueBox(images, mapRectToNorm(ctm, 0, 0, 1, 1), 65, 45);
+          pushUniqueBox(images, mapRectToNorm(ctm, 0, 0, 1, 1), 42, 36);
         } else if (fn === OPS.constructPath && Array.isArray(args?.[2]) && args[2].length === 4) {
           const minMax = args[2];
           if (minMax.every(Number.isFinite)) {
@@ -2691,12 +2741,13 @@ class LayoutTransApp {
       && overlapY >= 190
       && crossingChars <= Math.min(leftChars, rightChars) * 0.55;
 
+    const isSlide = pageHeight > 0 && (pageWidth / pageHeight) >= 1.08;
     const splitRatio = substantialLines ? splitLines / substantialLines : 0;
-    const isTwoColumn = gutterTwoCol || (
+    const isTwoColumn = !isSlide && (gutterTwoCol || (
       substantialLines >= 8
       && splitLines >= 4
       && splitRatio >= 0.16
-    );
+    ));
 
     return {
       serifCharacters,
@@ -2705,8 +2756,9 @@ class LayoutTransApp {
       rightChars,
       crossingChars,
       overlapY,
+      isSlide,
       columnCount: isTwoColumn ? 2 : 1,
-      splitLineRatio: Math.max(splitRatio, gutterTwoCol ? 0.5 : 0)
+      splitLineRatio: isSlide ? 0 : Math.max(splitRatio, gutterTwoCol ? 0.5 : 0)
     };
   }
 
@@ -2948,8 +3000,9 @@ class LayoutTransApp {
       return iy * ix;
     };
 
-    // 1. Snap to embedded PDF raster image box(es) when present (eliminates LLM top/bottom padding & header bleed)
+    // 1. Snap to embedded PDF raster image box(es) when present (protecting multi-part composite illustrations on Slides!)
     let snappedRaster = false;
+    const isSlidePage = Boolean(profile?.isSlide);
     const candidateImages = (mediaBoxes.images || []).filter(img => {
       const imgArea = Math.max(1, (img[2] - img[0]) * (img[3] - img[1]));
       const cy = (img[0] + img[2]) / 2;
@@ -2959,7 +3012,76 @@ class LayoutTransApp {
       return centerInside || (inter / Math.min(rawArea, imgArea) >= 0.32);
     });
 
-    if (candidateImages.length > 0) {
+    if (isSlidePage && candidateImages.length > 0) {
+      let uY0 = Math.min(...candidateImages.map(b => b[0]));
+      let uX0 = Math.min(...candidateImages.map(b => b[1]));
+      let uY1 = Math.max(...candidateImages.map(b => b[2]));
+      let uX1 = Math.max(...candidateImages.map(b => b[3]));
+      const unionArea = Math.max(1, (uY1 - uY0) * (uX1 - uX0));
+
+      // On slides, if multiple sub-images form a composite diagram (e.g. Orange -> Gears -> Juice, or 7 mini plots)
+      // or rawBbox includes overlaid text labels (e.g. RAM cell numbers 0, 1, 2 or Input/Algorithm/Output),
+      // expand union to preserve short non-bullet labels inside rawBbox without capturing slide title or footer!
+      const isCompositeOrLabeled = candidateImages.length >= 2 || unionArea < rawArea * 0.55;
+      if (isCompositeOrLabeled) {
+        uY0 = Math.min(uY0, Math.max(140, ymin));
+        uX0 = Math.min(uX0, xmin);
+        uY1 = Math.max(uY1, Math.min(880, ymax));
+        uX1 = Math.max(uX1, xmax);
+      } else {
+        // Group slide text into horizontal lines so left-column bullet prose lines never pull uX0 leftward
+        const sortedSlideItems = [...items]
+          .filter(it => it.bbox)
+          .sort((a, b) => (Math.round(a.bbox[0] / 8) - Math.round(b.bbox[0] / 8)) || (a.bbox[1] - b.bbox[1]));
+        const slideLines = [];
+        sortedSlideItems.forEach(it => {
+          const cy = (it.bbox[0] + it.bbox[2]) / 2;
+          const matchLine = slideLines.find(ln => (
+            Math.abs(cy - (ln.bbox[0] + ln.bbox[2]) / 2) <= 10 && it.bbox[1] <= ln.bbox[3] + 38
+          ));
+          if (matchLine) {
+            matchLine.items.push(it);
+            matchLine.bbox = [
+              Math.min(matchLine.bbox[0], it.bbox[0]),
+              Math.min(matchLine.bbox[1], it.bbox[1]),
+              Math.max(matchLine.bbox[2], it.bbox[2]),
+              Math.max(matchLine.bbox[3], it.bbox[3])
+            ];
+          } else {
+            slideLines.push({ bbox: [...it.bbox], items: [it] });
+          }
+        });
+
+        slideLines.forEach(ln => {
+          if (ln.bbox[1] < uX0 - 55) return; // skip left-column bullet lines
+          ln.items.forEach(item => {
+            const [iy0, ix0, iy1, ix1] = item.bbox;
+            const t = (item.text || '').trim();
+            if (!t || t.length > 26 || iy1 < 145 || iy0 >= 880) return;
+            if (/^[•●▪▸◦]/.test(t) || /^(?:©|copyright)\b/i.test(t)) return;
+            if (iy1 >= uY0 - 24 && iy0 <= uY1 + 36 && ix0 >= uX0 - 48 && ix1 <= uX1 + 36) {
+              uY0 = Math.min(uY0, iy0);
+              uX0 = Math.min(uX0, ix0);
+              uY1 = Math.max(uY1, iy1);
+              uX1 = Math.max(uX1, ix1);
+            }
+          });
+        });
+      }
+
+      // Strip slide bottom copyright/page-number footer (y >= 885)
+      const slideFooterItems = items.filter(it => it.bbox && it.bbox[0] >= 882 && (it.text || '').trim().length > 0);
+      if (slideFooterItems.length > 0) {
+        const footerTop = Math.min(...slideFooterItems.map(it => it.bbox[0]));
+        uY1 = Math.min(uY1, footerTop - 6);
+      }
+
+      ymin = Math.max(0, Math.round(uY0 - 4));
+      xmin = Math.max(0, Math.round(uX0 - 4));
+      ymax = Math.min(1000, Math.round(uY1 + 4));
+      xmax = Math.min(1000, Math.round(uX1 + 4));
+      snappedRaster = true;
+    } else if (candidateImages.length > 0) {
       let uY0 = Math.min(...candidateImages.map(b => b[0]));
       let uX0 = Math.min(...candidateImages.map(b => b[1]));
       let uY1 = Math.max(...candidateImages.map(b => b[2]));
@@ -3076,9 +3198,14 @@ class LayoutTransApp {
   }
 
   applySourceDocumentProfile() {
+    const slidePagesCount = this.sourcePageProfiles.filter(profile => profile.isSlide).length;
+    this.isSlideDocument = this.sourcePageProfiles.length > 0
+      && (slidePagesCount / this.sourcePageProfiles.length) >= 0.5;
+    document.body.classList.toggle('is-slide-deck', Boolean(this.isSlideDocument));
+
     const bodyPages = this.sourcePageProfiles.filter(profile => profile.pageNum >= 2 && profile.characterCount >= 450);
     const detectedTwoColCount = bodyPages.filter(profile => profile.columnCount === 2).length;
-    const isMajorityTwoCol = bodyPages.length >= 2 && (detectedTwoColCount / bodyPages.length) >= 0.45;
+    const isMajorityTwoCol = !this.isSlideDocument && bodyPages.length >= 2 && (detectedTwoColCount / bodyPages.length) >= 0.45;
     if (isMajorityTwoCol) {
       this.sourcePageProfiles.forEach(profile => {
         if (profile.pageNum >= 2 && profile.columnCount !== 2) {
@@ -4175,12 +4302,13 @@ class LayoutTransApp {
     return pageResults
       .map(pageResult => {
         const profile = this.getSourcePageProfile(pageResult.pageNum);
-        const layoutClass = profile?.columnCount === 2
-          ? 'source-layout-two-column'
-          : 'source-layout-single-column';
+        const isSlide = Boolean(profile?.isSlide || this.isSlideDocument);
+        const layoutClass = `${profile?.columnCount === 2 ? 'source-layout-two-column' : 'source-layout-single-column'}${isSlide ? ' slide-page' : ''}`;
         const refFormatted = this.formatReferencesForSafeColumns(pageResult.html);
         const pageHtml = this.normalizeAcademicPageHtml(refFormatted, pageResult.pageNum);
-        const toolbarHtml = `<div class="source-page-toolbar" contenteditable="false"><span class="source-page-badge">📄 Trang nguồn ${pageResult.pageNum}</span><div class="source-page-actions"><button type="button" class="page-action-btn page-jump-btn" data-page="${pageResult.pageNum}" title="Cuộn PDF gốc tới Trang ${pageResult.pageNum}">👁 Đối chiếu PDF</button><button type="button" class="page-action-btn page-retranslate-btn" data-page="${pageResult.pageNum}" title="Dịch lại riêng Trang ${pageResult.pageNum} này">🔄 Dịch lại trang ${pageResult.pageNum}</button></div></div>`;
+        const pageLabel = isSlide ? `📊 Slide ${pageResult.pageNum}` : `📄 Trang nguồn ${pageResult.pageNum}`;
+        const retranslateLabel = isSlide ? `🔄 Dịch lại Slide ${pageResult.pageNum}` : `🔄 Dịch lại trang ${pageResult.pageNum}`;
+        const toolbarHtml = `<div class="source-page-toolbar" contenteditable="false"><span class="source-page-badge">${pageLabel}</span><div class="source-page-actions"><button type="button" class="page-action-btn page-jump-btn" data-page="${pageResult.pageNum}" title="Cuộn bản gốc tới trang ${pageResult.pageNum}">👁 Đối chiếu gốc</button><button type="button" class="page-action-btn page-retranslate-btn" data-page="${pageResult.pageNum}" title="Dịch lại riêng mục này">${retranslateLabel}</button></div></div>`;
         return `<section class="source-page ${layoutClass}" data-source-page="${pageResult.pageNum}">${toolbarHtml}${pageHtml}</section>`;
       })
       .join('\n');
@@ -6039,9 +6167,23 @@ class LayoutTransApp {
     const layoutGuide = normalizedPages
       .map(pageNum => {
         const profile = this.getSourcePageProfile(pageNum);
+        if (profile?.isSlide || this.isSlideDocument) {
+          return `- Slide ${pageNum}: bố cục Slide bài giảng khổ ngang (~${profile?.wordCount || 0} từ nguồn; giữ tiêu đề Slide rõ ràng, phân cấp gạch đầu dòng súc tích, nếu Slide chia chữ bên trái + biểu đồ/hình bên phải thì dùng <div class="layout-2col">)`;
+        }
         return `- Trang ${pageNum}: ${profile?.columnCount === 2 ? 'bố cục hai cột (phải bảo toàn cấu trúc 2 cột như PDF gốc!)' : 'bố cục một cột / toàn chiều rộng'} (~${profile?.wordCount || 0} từ nguồn)`;
       })
       .join('\n');
+
+    const slideModeDirective = this.isSlideDocument
+      ? `\nQUY TẮC ĐẶC BIỆT CHO SLIDE BÀI GIẢNG (PRESENTATION SLIDE DECK):
+- Tài liệu này là **bộ Slide bài giảng khổ ngang**. Với mỗi Slide N:
+  + Đặt tiêu đề chính của Slide trong thẻ <h2>...</h2> (riêng Slide 1 bìa môn học/chương dùng <h1>...</h1>).
+  + Giữ nguyên cấu trúc gạch đầu dòng phân cấp (<ul><li>...<ul><li>...</li></ul></li></ul>) ngắn gọn, rõ ý sư phạm như trên Slide; bỏ qua dòng bản quyền/tên chương lặp lại ở sát mép đáy mỗi Slide.
+  + Nếu Slide chia 2 vùng Trái (ý bài giảng/công thức) và Phải (đồ thị/sơ đồ minh họa), bọc trong <div class="layout-2col"><div>[nội dung chữ]</div><div>[khối figure]</div></div>.
+  + **Ổn định hình ghép & đồ thị trên Slide:** Nếu trên Slide có cụm hình ghép nhiều mảnh (ví dụ nhiều icon nối nhau bằng mũi tên Input -> Algorithm -> Output, hoặc lưới nhiều đồ thị nhỏ đứng cạnh nhau), gom chung cả cụm thành **1 thẻ <figure class="paper-figure"> duy nhất** có data-bbox="[ymin,xmin,ymax,xmax]" bao trọn toàn bộ cụm hình và nhãn đi kèm (không cắt lẻ từng mảnh nhỏ và không kéo xuống dính dòng copyright đáy Slide).
+  + **Hình chụp Code / Giả mã (Pseudocode):** Giữ <figure> cắt ảnh code gốc sắc nét VÀ dịch toàn bộ các chú thích (# comment) / giải thích các bước trong bảng dịch thành phần hình (.figure-translation-box) ngay bên dưới để sinh viên dễ học.
+  + Bảo toàn chính xác mọi ký hiệu toán học & độ phức tạp thuật toán bằng LaTeX chuẩn ($O(g(n))$, $\\Theta(n)$, $\\Omega(n)$, $f(n) \\le c g(n)$, $n \\ge n_0$, $\\log n$).\n`
+      : '';
 
     const glossarySection = (Array.isArray(this.accumulatedGlossary) && this.accumulatedGlossary.length > 0)
       ? `\nBẢNG THUẬT NGỮ ĐÃ CHỐT Ở CÁC TRANG TRƯỚC (PROGRESSIVE GLOSSARY — BẮT BUỘC DÙNG ĐỒNG BỘ 100% & KHÔNG MỞ NGOẶC CHÚ THÍCH LẶP LẠI CÁC MỤC NÀY):\n`
@@ -6094,7 +6236,7 @@ ${layoutGuide}
      - Chỉ dùng 1 cột dọc bình thường khi trang gốc thực sự là 1 cột. Không nối gộp khiến bố cục 2 cột biến thành 1 cột!
      - Nếu câu bị ngắt từ cuối cột trái sang đầu cột phải, nối liền thành một câu hoàn chỉnh (không chèn "..."). Không chèn <figure> hoặc <table> cắt ngang giữa một đoạn văn đang dở.
   3. **Chân trang (Running Footer):** Nếu cuối trang PDF gốc có dòng copyright / tên tạp chí / link hoặc chú thích chân trang, đưa chú thích vào <div class="page-footnotes">...</div> (nếu là footnote học thuật) hoặc <div class="page-footer-bar">...</div> (nếu là thông tin tạp chí cuối trang 1).
-${boundaryContext}${glossarySection}
+${boundaryContext}${glossarySection}${slideModeDirective}
 ${modeSpecificRules}
 
 QUY TẮC SỐ 4 — HÌNH MINH HỌA, BIỂU ĐỒ & SƠ ĐỒ (CHUẨN LUKA-LOOP, KHÔNG DÙNG AI TẠO ẢNH):
@@ -6347,7 +6489,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     ]);
     const allowedAttributes = new Set(['class', 'id', 'title', 'data-page', 'data-source-page', 'data-bbox', 'data-rotate', 'data-fignum', 'data-source-label', 'data-ref', 'data-ref-num', 'colspan', 'rowspan', 'href', 'start', 'value']);
     const allowedClasses = new Set([
-      'source-page', 'layout-2col', 'book-columns-2', 'multi-column-flow', 'cols-2', 'cols-3', 'col-rule', 'span-all',
+      'source-page', 'slide-page', 'layout-2col', 'book-columns-2', 'multi-column-flow', 'cols-2', 'cols-3', 'col-rule', 'span-all',
       'front-matter-grid', 'sidebar-col', 'main-col', 'keywords-bar',
       'sidebar-abstract-grid', 'authors-sidebar', 'meta-header-row', 'doc-kicker', 'page-footer-bar',
       'authors-block', 'author-row', 'author-name',
@@ -6659,6 +6801,10 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         return iy * ix > 12000;
       });
       const captionText = (figure.querySelector('figcaption')?.textContent || '').trim();
+      const isSlideFig = Boolean(pageProfile?.isSlide || this.isSlideDocument);
+      if (isSlideFig && sourceLabels.length < 4 && captionText.length >= 6) {
+        return false; // Slide clip-art / simple graphs with translated figcaption need not fail QA
+      }
       const looksPurePhoto = sourceLabels.length < 2
         && /\b(?:photograph|portrait|microscop|histolog|screenshot|ảnh chụp|chân dung)\b/i.test(captionText)
         && !/\b(?:model|procedure|framework|chart|diagram|graph|workflow|plot|mô hình|quy trình|sơ đồ|biểu đồ)\b/i.test(captionText);
@@ -6704,7 +6850,10 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const proseTargetText = this.htmlToPlainText(bodyProbeTemplate.innerHTML);
     const proseRatio = sourceLength > 0 ? proseTargetText.length / sourceLength : 1;
 
-    const minimumRatio = sourceLength >= 1200 ? 0.52 : sourceLength >= 400 ? 0.42 : 0.25;
+    const isSlidePageQa = Boolean(pageProfile?.isSlide || this.isSlideDocument);
+    const minimumRatio = isSlidePageQa && sourceLength < 300
+      ? 0.16
+      : (sourceLength >= 1200 ? 0.52 : sourceLength >= 400 ? 0.42 : 0.25);
     if (sourceLength >= 160 && proseRatio < minimumRatio) {
       return { passed: false, code: 'LOW_COVERAGE', message: `độ phủ văn bản chỉ đạt ${Math.round(proseRatio * 100)}% (thiếu nội dung)`, lengthRatio: proseRatio };
     }
@@ -7093,6 +7242,44 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, cropW, cropH);
     ctx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+    // On lecture slides, cleanly mask tails of left-column bullet prose that overlap empty whitespace of a right-hand figure
+    if (!skipTrim && Number.isInteger(options?.pageNum)) {
+      const slideProfile = this.getSourcePageProfile(options.pageNum);
+      if (slideProfile?.isSlide && Array.isArray(slideProfile.textItems) && xmin > 220) {
+        const sortedIt = [...slideProfile.textItems]
+          .filter(it => it.bbox)
+          .sort((a, b) => (Math.round(a.bbox[0] / 8) - Math.round(b.bbox[0] / 8)) || (a.bbox[1] - b.bbox[1]));
+        const lines = [];
+        sortedIt.forEach(it => {
+          const cy = (it.bbox[0] + it.bbox[2]) / 2;
+          const ln = lines.find(l => Math.abs(cy - (l.bbox[0] + l.bbox[2]) / 2) <= 10 && it.bbox[1] <= l.bbox[3] + 38);
+          if (ln) {
+            ln.items.push(it);
+            ln.bbox = [Math.min(ln.bbox[0], it.bbox[0]), Math.min(ln.bbox[1], it.bbox[1]), Math.max(ln.bbox[2], it.bbox[2]), Math.max(ln.bbox[3], it.bbox[3])];
+          } else {
+            lines.push({ bbox: [...it.bbox], items: [it] });
+          }
+        });
+        ctx.fillStyle = '#ffffff';
+        lines.forEach(ln => {
+          if (ln.bbox[1] < xmin - 65 && ln.bbox[3] > safeXMin) {
+            ln.items.forEach(it => {
+              const [iy0, ix0, iy1, ix1] = it.bbox;
+              if (ix0 < xmin - 8 && ix1 >= safeXMin && iy1 >= safeYMin && iy0 <= safeYMax) {
+                const mx0 = Math.max(0, Math.floor((ix0 / 1000) * sourceCanvas.width) - cropX - 2);
+                const my0 = Math.max(0, Math.floor((iy0 / 1000) * sourceCanvas.height) - cropY - 1);
+                const mx1 = Math.min(cropW, Math.ceil((ix1 / 1000) * sourceCanvas.width) - cropX + 3);
+                const my1 = Math.min(cropH, Math.ceil((iy1 / 1000) * sourceCanvas.height) - cropY + 1);
+                if (mx1 > mx0 && my1 > my0) {
+                  ctx.fillRect(mx0, my0, mx1 - mx0, my1 - my0);
+                }
+              }
+            });
+          }
+        });
+      }
+    }
 
     // Auto-trim excess blank white margins unless user intentionally set a manual frame
     const trimmedCanvas = skipTrim ? cropCanvas : this.trimCanvasWhitespace(cropCanvas, trimMargin);
@@ -7612,7 +7799,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const pageWrapper = document.getElementById(`pdf-page-${pageNum}`);
     const previewCanvas = pageWrapper ? pageWrapper.querySelector('canvas') : null;
     const cropOpts = {
-      skipTrim: options.skipTrim ?? (fig.dataset.manualCrop === '1')
+      skipTrim: options.skipTrim ?? (fig.dataset.manualCrop === '1'),
+      pageNum
     };
 
     if (previewCanvas && imgEl) {
@@ -7795,7 +7983,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         }).length >= 2 && Boolean(fig.querySelector('.figure-translation-table tbody tr, .fig-labels-inline'));
 
         const skipTrim = fig.dataset.manualCrop === '1';
-        const initialDataUrl = previewCanvas ? this.cropBboxFromCanvas(previewCanvas, bbox, rotationDeg, { skipTrim }) : '';
+        const initialDataUrl = previewCanvas ? this.cropBboxFromCanvas(previewCanvas, bbox, rotationDeg, { skipTrim, pageNum }) : '';
         slot.innerHTML = `
           <div class="cropped-figure-wrapper">
             <div class="cropped-figure-stage">
@@ -7836,7 +8024,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         this.getHighResPageCanvas(pageNum, 3.0).then(highResCanvas => {
           if (highResCanvas && imgEl && imgEl.isConnected && fig.dataset.inPlaceVi !== '1') {
             const currentRot = parseInt(fig.dataset.rotate || String(rotationDeg), 10) || 0;
-            imgEl.src = this.cropBboxFromCanvas(highResCanvas, bbox, currentRot, { skipTrim });
+            imgEl.src = this.cropBboxFromCanvas(highResCanvas, bbox, currentRot, { skipTrim, pageNum });
           }
         });
 
@@ -8998,8 +9186,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     .rs-lightbox img { max-width: 95vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 12px 36px rgba(0,0,0,0.5); object-fit: contain; }
     @media print {
       @page {
-        size: A4;
-        margin: 1.35cm 1.3cm;
+        size: ${this.isSlideDocument ? 'A4 landscape' : 'A4'};
+        margin: ${this.isSlideDocument ? '1cm 1.25cm' : '1.35cm 1.3cm'};
         @top-left { content: ""; }
         @top-center { content: ""; }
         @top-right { content: ""; }
@@ -9010,6 +9198,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       body { max-width: none !important; margin: 0; padding: 0; background: #fff !important; color: ${exportBodyColor} !important; font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; line-height: 1.44; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .rs-toolbar, .rs-lightbox, .citation-return-pill, .figure-view-bar { display: none !important; }
       .source-page { margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; break-inside: auto; page-break-inside: auto; }
+      .source-page.slide-page { page-break-after: always; break-after: page; }
+      .book-section:last-of-type .source-page.slide-page:last-of-type { page-break-after: auto; break-after: auto; }
       p, li { font-size: ${+(exportFontSize * 0.72).toFixed(2)}pt; color: ${exportBodyColor}; }
       h1 { font-size: ${+(this.h1Size * 0.72).toFixed(2)}pt; color: ${exportHeadingColor}; break-after: avoid; page-break-after: avoid; }
       h2 { font-size: ${+(this.h2Size * 0.72).toFixed(2)}pt; color: ${exportHeadingColor}; break-after: avoid; page-break-after: avoid; }

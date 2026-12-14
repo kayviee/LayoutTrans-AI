@@ -24,5 +24,5 @@ echo "=========================================================="
 # Tự động mở trình duyệt sau 0.8 giây
 (sleep 0.8 && open "http://localhost:$PORT") &
 
-# Chạy server tĩnh siêu nhẹ bằng Python có sẵn trên macOS
-python3 -m http.server "$PORT" --bind 127.0.0.1
+# Chạy KVexis Studio Server (hỗ trợ cả PDF, PPT & PPTX) bằng Python chuẩn trên macOS
+python3 server.py "$PORT"

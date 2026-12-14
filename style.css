@@ -4910,4 +4910,58 @@ body.has-custom-term-explain-color .color-live-preview-box .term-explain {
   border-color: #10b981;
 }
 
+/* Lecture Slide Deck Presentation Styling (.ppt / .pptx / Landscape Slide PDFs) */
+.source-page.slide-page {
+  border-top: 3px solid var(--accent-primary);
+  padding-top: 0.75rem;
+  margin-bottom: 1.4rem;
+}
+
+.source-page.slide-page h2:first-of-type {
+  margin-top: 0.25rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1.5px solid var(--border-color);
+  color: var(--text-heading);
+}
+
+.source-page.slide-page ul {
+  margin: 0.55rem 0 0.75rem;
+  padding-left: 1.35rem;
+}
+
+.source-page.slide-page li {
+  margin-bottom: 0.42rem;
+  line-height: 1.55;
+}
+
+.source-page.slide-page .layout-2col {
+  align-items: center;
+  gap: 1.25rem;
+}
+
+@page slide_landscape {
+  size: A4 landscape;
+  margin: 1cm 1.25cm;
+}
+
+@media print {
+  body.is-slide-deck {
+    page: slide_landscape;
+  }
+
+  body.is-slide-deck .source-page.slide-page {
+    border-top: 0 !important;
+    padding-top: 0 !important;
+    margin-bottom: 0 !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  body.is-slide-deck .book-chunk-block:last-child .source-page.slide-page:last-of-type {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
+
 
