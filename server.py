@@ -170,6 +170,7 @@ div.loading-slide {{ display: none !important; }}
                 chromium,
                 "--headless",
                 "--disable-gpu",
+                "--no-sandbox",
                 "--no-pdf-header-footer",
                 f"--print-to-pdf={out_pdf}",
                 file_url,
@@ -189,6 +190,12 @@ div.loading-slide {{ display: none !important; }}
 class KVexisRequestHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT_DIR, **kwargs)
+
+    def log_message(self, format, *args):
+        try:
+            super().log_message(format, *args)
+        except (BrokenPipeError, OSError):
+            pass
 
     def do_GET(self):
         if self.path.startswith("/api/capabilities"):

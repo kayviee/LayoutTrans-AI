@@ -354,7 +354,7 @@ class LayoutTransApp {
     }
     this.pendingFontPreference = this.fontPreference;
     this.customFontFamily = localStorage.getItem('layouttrans_custom_font_family') || '';
-    
+
     this.currentFile = null;
     this.pdfDoc = null;
     this.pdfLibMasterDoc = null;
@@ -378,7 +378,7 @@ class LayoutTransApp {
     ];
     this.availableModelNames = null;
     this.translationRunId = 0;
-    
+
     this.isTranslating = false;
     this.isPaused = false;
     this.currentChunkIndex = 0;
@@ -791,7 +791,7 @@ class LayoutTransApp {
         }
       });
     }
-    
+
     ['dragenter', 'dragover'].forEach(eventName => {
       this.dropzoneCard.addEventListener(eventName, (e) => {
         e.preventDefault();
@@ -1453,7 +1453,7 @@ class LayoutTransApp {
         try {
           const errJson = await res.json();
           if (errJson?.error) detail = errJson.error;
-        } catch (e) {}
+        } catch (e) { }
         throw new Error(detail);
       }
       const pdfBlob = await res.blob();
@@ -1530,7 +1530,7 @@ class LayoutTransApp {
 
       try {
         localStorage.setItem(docId, JSON.stringify(pageResultsObj));
-      } catch (e) {}
+      } catch (e) { }
 
       const idx = this.libraryBooks.findIndex(b => b.docId === docId);
       if (idx >= 0) this.libraryBooks[idx] = record;
@@ -1565,7 +1565,7 @@ class LayoutTransApp {
       this.isTranslating = false;
       this.isPaused = false;
       if (this.currentAbortController) {
-        try { this.currentAbortController.abort(); } catch (error) {}
+        try { this.currentAbortController.abort(); } catch (error) { }
       }
       this.currentFile = file;
       this.activeLibraryDocId = options.fromLibraryDocId || null;
@@ -1828,7 +1828,7 @@ class LayoutTransApp {
           };
           mapByKey.set(lsKey, record);
           await this.putBookToIndexedDb(record);
-        } catch (e) {}
+        } catch (e) { }
       }
 
       // Deduplicate books: never keep junk 0-page untranslated entries if translated entry exists (or remove 0-page entries cleanly)
@@ -1868,7 +1868,7 @@ class LayoutTransApp {
     try {
       const raw = localStorage.getItem(docId);
       if (raw) Object.assign(pageResultsObj, JSON.parse(raw));
-    } catch (e) {}
+    } catch (e) { }
 
     this.chunks.forEach(chunk => {
       (chunk.pageResults || []).forEach(pr => {
@@ -1960,7 +1960,7 @@ class LayoutTransApp {
         if (!item?.docId || !item?.pageResults) continue;
         try {
           localStorage.setItem(item.docId, JSON.stringify(item.pageResults));
-        } catch (e) {}
+        } catch (e) { }
         await this.putBookToIndexedDb(item);
         importedCount += 1;
       }
@@ -2003,10 +2003,10 @@ class LayoutTransApp {
     const query = (this.librarySearchInput?.value || '').trim().toLowerCase();
     const filtered = query
       ? this.libraryBooks.filter(b => (
-          String(b.paperTitleVi || '').toLowerCase().includes(query)
-          || String(b.fileName || '').toLowerCase().includes(query)
-          || String(b.paperCategory || '').toLowerCase().includes(query)
-        ))
+        String(b.paperTitleVi || '').toLowerCase().includes(query)
+        || String(b.fileName || '').toLowerCase().includes(query)
+        || String(b.paperCategory || '').toLowerCase().includes(query)
+      ))
       : this.libraryBooks;
 
     if (filtered.length === 0) {
@@ -2120,7 +2120,7 @@ class LayoutTransApp {
     if (book.pageResults && Object.keys(book.pageResults).length > 0) {
       try {
         localStorage.setItem(book.docId, JSON.stringify(book.pageResults));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (book.pdfArrayBuffer) {
@@ -2280,7 +2280,7 @@ class LayoutTransApp {
           }
         });
       }
-    } catch (e) {}
+    } catch (e) { }
     return map;
   }
 
@@ -2381,7 +2381,7 @@ class LayoutTransApp {
     });
 
     keysToPurge.forEach(k => {
-      try { localStorage.removeItem(k); } catch (e) {}
+      try { localStorage.removeItem(k); } catch (e) { }
     });
 
     if (matchingBooks.length > 0) {
@@ -2782,12 +2782,12 @@ class LayoutTransApp {
       && overlapY >= 185
       && crossingChars <= Math.min(leftChars, rightChars) * 0.55
     ) || (
-      // Short final 2-column pages (e.g. half-height tail page with zero center crossing)
-      leftChars >= 220
-      && rightChars >= 220
-      && overlapY >= 105
-      && crossingChars <= Math.min(leftChars, rightChars) * 0.22
-    );
+        // Short final 2-column pages (e.g. half-height tail page with zero center crossing)
+        leftChars >= 220
+        && rightChars >= 220
+        && overlapY >= 105
+        && crossingChars <= Math.min(leftChars, rightChars) * 0.22
+      );
 
     const isSlide = pageHeight > 0 && (pageWidth / pageHeight) >= 1.08;
     const splitRatio = substantialLines ? splitLines / substantialLines : 0;
@@ -4049,7 +4049,7 @@ class LayoutTransApp {
     if (this.isPaused) {
       this.translationRunId += 1;
       if (this.currentAbortController) {
-        try { this.currentAbortController.abort(); } catch (e) {}
+        try { this.currentAbortController.abort(); } catch (e) { }
       }
       this.pauseTranslateBtn.innerHTML = '<span>Tiếp tục</span>';
       this.pauseTranslateBtn.className = 'btn btn-primary';
@@ -4661,7 +4661,7 @@ class LayoutTransApp {
         try {
           const b = JSON.parse(fig.getAttribute('data-bbox') || 'null');
           if (Array.isArray(b) && (b[3] - b[1]) >= 520) fig.classList.add('span-all');
-        } catch (e) {}
+        } catch (e) { }
       });
       [...containerEl.querySelectorAll('.table-scroll')].forEach(wrap => {
         if (wrap.closest('figure')) return;
@@ -6454,8 +6454,8 @@ class LayoutTransApp {
 
     const glossarySection = (Array.isArray(this.accumulatedGlossary) && this.accumulatedGlossary.length > 0)
       ? `\nBẢNG THUẬT NGỮ ĐÃ CHỐT Ở CÁC TRANG TRƯỚC (PROGRESSIVE GLOSSARY — BẮT BUỘC DÙNG ĐỒNG BỘ 100% & KHÔNG MỞ NGOẶC CHÚ THÍCH LẶP LẠI CÁC MỤC NÀY):\n`
-        + this.accumulatedGlossary.slice(0, 45).map(g => `- ${g.en} → ${g.vi} [đã chú thích lần đầu]`).join('\n')
-        + '\n'
+      + this.accumulatedGlossary.slice(0, 45).map(g => `- ${g.en} → ${g.vi} [đã chú thích lần đầu]`).join('\n')
+      + '\n'
       : '';
 
     const boundaryContext = this.getBoundaryStitchContext(normalizedPages);
@@ -6912,7 +6912,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
           try {
             const parsed = JSON.parse(span.getAttribute('data-bbox') || 'null');
             if (Array.isArray(parsed) && parsed.length === 4) bbox = parsed;
-          } catch (e) {}
+          } catch (e) { }
           return { sourceLabel, translatedText, bbox };
         })
         .filter(item => item.translatedText);
@@ -7061,7 +7061,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       try {
         const parsed = JSON.parse(figure.getAttribute('data-bbox') || 'null');
         if (Array.isArray(parsed) && parsed.length === 4) figureBbox = parsed;
-      } catch (error) {}
+      } catch (error) { }
       if (!figureBbox) return false;
       const [ymin, xmin, ymax, xmax] = figureBbox;
       const figureArea = Math.max(0, (ymax - ymin) * (xmax - xmin));
@@ -7240,11 +7240,11 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     const requestedPages = Array.isArray(pageNumbersOrStart)
       ? pageNumbersOrStart
       : (() => {
-          const list = [];
-          const hi = Number.isFinite(endPage) ? endPage : pageNumbersOrStart;
-          for (let p = pageNumbersOrStart; p <= hi; p++) list.push(p);
-          return list;
-        })();
+        const list = [];
+        const hi = Number.isFinite(endPage) ? endPage : pageNumbersOrStart;
+        for (let p = pageNumbersOrStart; p <= hi; p++) list.push(p);
+        return list;
+      })();
 
     const pageIndices = requestedPages
       .map(p => Number(p))
@@ -7432,8 +7432,8 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
           <div style="width:100%;">
             <div style="margin-bottom:6px; font-weight:600;">
               ${okCount > 0
-                ? `✅ Có ${okCount}/${results.length} model đang CÒN QUOTA và sẵn sàng dịch ngay:`
-                : `⚠️ Cả ${results.length} model đều đang chạm trần Quota (Hạn mức ngày Free Tier tự động reset lúc 15:00 chiều giờ Việt Nam):`}
+            ? `✅ Có ${okCount}/${results.length} model đang CÒN QUOTA và sẵn sàng dịch ngay:`
+            : `⚠️ Cả ${results.length} model đều đang chạm trần Quota (Hạn mức ngày Free Tier tự động reset lúc 15:00 chiều giờ Việt Nam):`}
             </div>
             ${rowsHtml}
           </div>
@@ -7540,41 +7540,70 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     ctx.fillRect(0, 0, cropW, cropH);
     ctx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
-    // On lecture slides, cleanly mask tails of left-column bullet prose that overlap empty whitespace of a right-hand figure
+    // On lecture slides, cleanly mask:
+    //  (a) tails of left-column bullet prose that poke into empty whitespace of a right-hand figure, and
+    //  (b) top slide title / permission banners that overlap the upper-left/upper-right whitespace of tall multi-chart figures (e.g. Slide 10)
     if (!skipTrim && Number.isInteger(options?.pageNum)) {
       const slideProfile = this.getSourcePageProfile(options.pageNum);
-      if (slideProfile?.isSlide && Array.isArray(slideProfile.textItems) && xmin > 220) {
-        const sortedIt = [...slideProfile.textItems]
-          .filter(it => it.bbox)
-          .sort((a, b) => (Math.round(a.bbox[0] / 8) - Math.round(b.bbox[0] / 8)) || (a.bbox[1] - b.bbox[1]));
-        const lines = [];
-        sortedIt.forEach(it => {
-          const cy = (it.bbox[0] + it.bbox[2]) / 2;
-          const ln = lines.find(l => Math.abs(cy - (l.bbox[0] + l.bbox[2]) / 2) <= 10 && it.bbox[1] <= l.bbox[3] + 38);
-          if (ln) {
-            ln.items.push(it);
-            ln.bbox = [Math.min(ln.bbox[0], it.bbox[0]), Math.min(ln.bbox[1], it.bbox[1]), Math.max(ln.bbox[2], it.bbox[2]), Math.max(ln.bbox[3], it.bbox[3])];
-          } else {
-            lines.push({ bbox: [...it.bbox], items: [it] });
+      if (slideProfile?.isSlide && Array.isArray(slideProfile.textItems)) {
+        const maskBox = (bx0, by0, bx1, by1, padX = 4, padYTop = 2, padYBottom = null) => {
+          const descenderPx = padYBottom !== null
+            ? padYBottom
+            : Math.max(4, Math.ceil((((by1 - by0) * 0.36) / 1000) * sourceCanvas.height));
+          const mx0 = Math.max(0, Math.floor((bx0 / 1000) * sourceCanvas.width) - cropX - padX);
+          const my0 = Math.max(0, Math.floor((by0 / 1000) * sourceCanvas.height) - cropY - padYTop);
+          const mx1 = Math.min(cropW, Math.ceil((bx1 / 1000) * sourceCanvas.width) - cropX + padX);
+          const my1 = Math.min(cropH, Math.ceil((by1 / 1000) * sourceCanvas.height) - cropY + descenderPx);
+          if (mx1 > mx0 && my1 > my0) {
+            ctx.fillRect(mx0, my0, mx1 - mx0, my1 - my0);
           }
-        });
+        };
+
         ctx.fillStyle = '#ffffff';
-        lines.forEach(ln => {
-          if (ln.bbox[1] < xmin - 65 && ln.bbox[3] > safeXMin) {
-            ln.items.forEach(it => {
-              const [iy0, ix0, iy1, ix1] = it.bbox;
-              if (ix0 < xmin - 8 && ix1 >= safeXMin && iy1 >= safeYMin && iy0 <= safeYMax) {
-                const mx0 = Math.max(0, Math.floor((ix0 / 1000) * sourceCanvas.width) - cropX - 2);
-                const my0 = Math.max(0, Math.floor((iy0 / 1000) * sourceCanvas.height) - cropY - 1);
-                const mx1 = Math.min(cropW, Math.ceil((ix1 / 1000) * sourceCanvas.width) - cropX + 3);
-                const my1 = Math.min(cropH, Math.ceil((iy1 / 1000) * sourceCanvas.height) - cropY + 1);
-                if (mx1 > mx0 && my1 > my0) {
-                  ctx.fillRect(mx0, my0, mx1 - mx0, my1 - my0);
+
+        // (a) Left-column bullet prose tails when cropping a right-hand figure (safeXMin > 220)
+        if (safeXMin > 220) {
+          const sortedIt = [...slideProfile.textItems]
+            .filter(it => it.bbox)
+            .sort((a, b) => (Math.round(a.bbox[0] / 8) - Math.round(b.bbox[0] / 8)) || (a.bbox[1] - b.bbox[1]));
+          const lines = [];
+          sortedIt.forEach(it => {
+            const cy = (it.bbox[0] + it.bbox[2]) / 2;
+            const ln = lines.find(l => Math.abs(cy - (l.bbox[0] + l.bbox[2]) / 2) <= 10 && it.bbox[1] <= l.bbox[3] + 22);
+            if (ln) {
+              ln.items.push(it);
+              ln.bbox = [Math.min(ln.bbox[0], it.bbox[0]), Math.min(ln.bbox[1], it.bbox[1]), Math.max(ln.bbox[2], it.bbox[2]), Math.max(ln.bbox[3], it.bbox[3])];
+            } else {
+              lines.push({ bbox: [...it.bbox], items: [it] });
+            }
+          });
+          lines.forEach(ln => {
+            // Any line starting well inside the left bullet column (< safeXMin - 65) is prose, not part of the right figure
+            if (ln.bbox[1] < safeXMin - 65 && ln.bbox[3] > safeXMin) {
+              ln.items.forEach(it => {
+                const [iy0, ix0, iy1, ix1] = it.bbox;
+                if (ix1 >= safeXMin && ix0 <= safeXMin + 240 && iy1 >= safeYMin - 8 && iy0 <= safeYMax) {
+                  maskBox(ix0, iy0, ix1, iy1, 2, 0);
                 }
-              }
-            });
-          }
-        });
+              });
+            }
+          });
+        }
+
+        // (b) Slide Title & top-right credit banners when cropping an interior chart/diagram (safeYMin > 55)
+        if (safeYMin > 55) {
+          slideProfile.textItems.forEach(it => {
+            if (!it.bbox) return;
+            const [iy0, ix0, iy1, ix1] = it.bbox;
+            const h = iy1 - iy0;
+            const txt = (it.text || '').trim();
+            const isSlideHeading = iy0 < 168 && ix0 < 560 && ix1 < 780 && h >= 42;
+            const isTopCreditNote = iy1 <= 135 && ix0 >= 620 && /slide by|permission/i.test(txt);
+            if ((isSlideHeading || isTopCreditNote) && iy1 >= safeYMin - 12 && iy0 <= safeYMax) {
+              maskBox(ix0, iy0, ix1, iy1, isTopCreditNote ? 16 : 8, isTopCreditNote ? 10 : 4);
+            }
+          });
+        }
       }
     }
 
@@ -7673,7 +7702,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     try {
       const parsed = JSON.parse(fig.dataset.bbox || 'null');
       if (Array.isArray(parsed) && parsed.length === 4) bbox = parsed;
-    } catch (e) {}
+    } catch (e) { }
     if (!bbox) return;
 
     const currentRot = parseInt(fig.dataset.rotate || '0', 10) || 0;
@@ -7692,7 +7721,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     try {
       const parsed = JSON.parse(fig.dataset.bbox || 'null');
       if (Array.isArray(parsed) && parsed.length === 4) bbox = parsed;
-    } catch (e) {}
+    } catch (e) { }
     if (!bbox) return;
 
     const [ymin, xmin, ymax, xmax] = bbox;
@@ -7717,7 +7746,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     try {
       const parsed = JSON.parse(fig.dataset.bbox || 'null');
       if (Array.isArray(parsed) && parsed.length === 4) bbox = parsed;
-    } catch (e) {}
+    } catch (e) { }
     if (!bbox) return;
 
     const [ymin, xmin, ymax, xmax] = bbox;
@@ -7789,7 +7818,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     try {
       const parsed = JSON.parse(fig.dataset.bbox || 'null');
       if (Array.isArray(parsed) && parsed.length === 4) bbox = [...parsed];
-    } catch (e) {}
+    } catch (e) { }
 
     if (this.figureCropModalTitle) {
       this.figureCropModalTitle.textContent = `✂️ Căn chỉnh vùng cắt Hình (Trang PDF ${pageNum})`;
@@ -7949,7 +7978,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     try {
       const parsed = JSON.parse(fig.dataset.bbox || 'null');
       if (Array.isArray(parsed) && parsed.length === 4) bbox = parsed;
-    } catch (e) {}
+    } catch (e) { }
     if (!bbox) return;
 
     const currentRot = parseInt(fig.dataset.rotate || '0', 10) || 0;
@@ -8247,7 +8276,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
             if (Array.isArray(parsed) && parsed.length === 4) {
               bbox = parsed;
             }
-          } catch (e) {}
+          } catch (e) { }
         }
 
         if (!bbox) {
@@ -8657,7 +8686,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
         const rot = parseInt(fig.getAttribute('data-rotate') || '0', 10) || 0;
         const cap = (fig.querySelector('figcaption')?.textContent || '').replace(/\s+/g, ' ').trim();
         addSpec(parsed, rot, cap);
-      } catch (e) {}
+      } catch (e) { }
     });
 
     if (figureSpecs.length === 0) {
@@ -8672,7 +8701,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
               const rot = parseInt(fig.getAttribute('data-rotate') || '0', 10) || 0;
               const cap = (fig.querySelector('figcaption')?.textContent || '').replace(/\s+/g, ' ').trim();
               addSpec(parsed, rot, cap);
-            } catch (e) {}
+            } catch (e) { }
           });
         });
       });
@@ -10031,7 +10060,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
     if (confirm('Bạn có chắc muốn đóng tài liệu hiện tại và chọn tài liệu khác không? (Cài đặt font, cỡ chữ, API Key vẫn được giữ nguyên)')) {
       this.translationRunId += 1;
       if (this.currentAbortController) {
-        try { this.currentAbortController.abort(); } catch(e) {}
+        try { this.currentAbortController.abort(); } catch (e) { }
       }
       this.currentFile = null;
       this.pdfDoc = null;
@@ -10390,7 +10419,7 @@ Dưới đây là toàn bộ lớp văn bản trích xuất của từng trang �
       if (parsed && parsed.pacificDate === todayPacific && parsed.buckets) {
         return parsed;
       }
-    } catch (e) {}
+    } catch (e) { }
     const fresh = { pacificDate: todayPacific, buckets: {} };
     MODEL_QUOTA_BUCKETS.forEach(b => {
       fresh.buckets[b.bucketId] = {
